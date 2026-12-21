@@ -3,7 +3,7 @@ import defaultContent from "./data/phrases.json";
 import { createBackup, parseBackup } from "./domain/backup";
 import { applySessionAnswer, buildSession, countNewCards, ensureProgress, initialSession } from "./domain/session";
 import { isDue } from "./domain/srs";
-import type { AppState, CardProgress, ContentFile, Phrase, StudySession } from "./domain/types";
+import type { AppState, CardProgress, ContentFile, PersonalWord, Phrase, StudySession } from "./domain/types";
 import { loadContent, loadState, saveApp, todayKey } from "./storage/localStore";
 
 const DEFAULT_CONTENT = defaultContent as ContentFile;
@@ -46,18 +46,19 @@ function App() {
 
   const today = todayKey();
   const progress = appState.progress;
+  const studyItems: Phrase[] = useMemo(() => [...content.phrases, ...content.words], [content.phrases, content.words]);
   const dueCount = useMemo(
-    () => content.phrases.filter(phrase => isDue(progress[phrase.id], today)).length,
-    [content.phrases, progress, today],
+    () => studyItems.filter(phrase => isDue(progress[phrase.id], today)).length,
+    [studyItems, progress, today],
   );
   const newCount = useMemo(
-    () => content.phrases.filter(phrase => progress[phrase.id]?.state === "new").length,
-    [content.phrases, progress],
+    () => studyItems.filter(phrase => progress[phrase.id]?.state === "new").length,
+    [studyItems, progress],
   );
   const newRemaining = Math.max(0, NEW_DAILY_LIMIT - appState.usage.newCardsStarted);
 
   useEffect(() => {
-    const nextProgress = ensureProgress(content.phrases, appState.progress);
+    const nextProgress = ensureProgress(studyItems, appState.progress);
     if (Object.keys(nextProgress).length !== Object.keys(appState.progress).length) {
       commit({ ...appState, progress: nextProgress });
     }
@@ -66,7 +67,7 @@ function App() {
       const timer = window.setTimeout(() => setNotice(null), 3600);
       return () => window.clearTimeout(timer);
     }
-  }, [content.phrases, appState, notice]);
+  }, [studyItems, appState, notice]);
 
   function commit(next: AppState) {
     const saved = saveApp(content, next);
@@ -75,7 +76,7 @@ function App() {
 
   function startSession(dueLimit?: number) {
     const queue = buildSession(
-      content.phrases,
+      studyItems,
       progress,
       today,
       Math.min(newRemaining, NEW_DAILY_LIMIT),
@@ -118,8 +119,20 @@ function App() {
   }
 
   const currentPhrase = session?.queue[0]
-    ? content.phrases.find(phrase => phrase.id === session.queue[0].cardId) ?? null
+    ? studyItems.find(phrase => phrase.id === session.queue[0].cardId) ?? null
     : null;
+
+  function addPersonalWord(word: PersonalWord) {
+    if (studyItems.some(item => item.guarani.trim().toLowerCase() === word.guarani.trim().toLowerCase())) {
+      setNotice("Essa forma já está no caderno.");
+      return;
+    }
+    const nextContent = { ...content, words: [...content.words, word] };
+    const nextState = { ...appState, progress: ensureProgress([...nextContent.phrases, ...nextContent.words], appState.progress) };
+    setContent(nextContent);
+    setAppState(saveApp(nextContent, nextState));
+    setNotice("Palavra pessoal adicionada ao caderno.");
+  }
 
   return (
     <div className="learning-app">
@@ -128,7 +141,7 @@ function App() {
         <MobileTopbar route={route} />
         {route === "today" && (
           <TodayScreen
-            phrases={content.phrases}
+            phrases={studyItems}
             progress={progress}
             dueCount={dueCount}
             newCount={newCount}
@@ -153,7 +166,7 @@ function App() {
         {route === "review" && (!currentPhrase || !session) && (
           <ReviewLobby dueCount={dueCount} newCount={newCount} canStart={dueCount > 0 || (newCount > 0 && newRemaining > 0)} onStart={requestSession} />
         )}
-        {route === "phrases" && <PhrasesScreen phrases={content.phrases} />}
+        {route === "phrases" && <PhrasesScreen phrases={content.phrases} words={content.words} onAddWord={addPersonalWord} />}
         {route === "backup" && (
           <BackupScreen
             content={content}
@@ -246,10 +259,10 @@ function TodayScreen({
     <section className="dashboard-grid today-grid">
       <article className="editorial-card review-card"><p className="card-kicker">PARA REVISAR</p><strong>{dueCount}</strong><p>{dueCount === 1 ? "frase espera sua lembrança" : "frases esperam sua lembrança"}</p><button className="text-link light" onClick={requestSession} disabled={!canStudy}>Abrir revisão <span>→</span></button></article>
       <article className="editorial-card stat-card"><p className="card-kicker">NOVAS HOJE</p><strong>{Math.min(newCount, newRemaining)}</strong><p>{newRemaining === 0 ? "limite diário alcançado" : "até 5 frases podem entrar"}</p><div className="stat-rule"><span style={{ width: `${Math.min(100, ((NEW_DAILY_LIMIT - newRemaining) / NEW_DAILY_LIMIT) * 100)}%` }} /></div><small>{NEW_DAILY_LIMIT - newRemaining}/{NEW_DAILY_LIMIT} iniciadas hoje</small></article>
-      <article className="editorial-card stat-card"><p className="card-kicker">NO CADERNO</p><strong>{phrases.length}</strong><p>frases locais cadastradas</p><button className="text-link" onClick={() => navigate("phrases")}>Ver frases <span>→</span></button></article>
+      <article className="editorial-card stat-card"><p className="card-kicker">NO CADERNO</p><strong>{phrases.length}</strong><p>itens locais cadastrados</p><button className="text-link" onClick={() => navigate("phrases")}>Ver conteúdo <span>→</span></button></article>
     </section>
     <section className="content-section today-lower">
-      <article className="editorial-card reading-card"><div className="section-title"><div><p className="card-kicker">PRÓXIMA FRASE</p><h2>{nextPhrase ? "Continue de onde parou" : "O caderno está em dia"}</h2></div><span className="status-dot" /></div>{nextPhrase ? <><p className="guarani-preview">{nextPhrase.guarani}</p><p className="muted-copy">A tradução aparece somente dentro da revisão.</p><div className="verification-line"><VerificationBadge state={nextPhrase.verification.phrase} label="frase" /><VerificationBadge state={nextPhrase.verification.translation} label="tradução" /></div></> : <p className="muted-copy empty-copy">Quando uma frase vencer, ela aparecerá aqui. Por enquanto, você pode conhecer o conteúdo do caderno.</p>}</article>
+      <article className="editorial-card reading-card"><div className="section-title"><div><p className="card-kicker">PRÓXIMO ITEM</p><h2>{nextPhrase ? "Continue de onde parou" : "O caderno está em dia"}</h2></div><span className="status-dot" /></div>{nextPhrase ? <><p className="guarani-preview">{nextPhrase.guarani}</p><p className="muted-copy">A tradução aparece somente dentro da revisão.</p><div className="verification-line"><VerificationBadge state={nextPhrase.verification.phrase} label="frase" /><VerificationBadge state={nextPhrase.verification.translation} label="sentido" /></div></> : <p className="muted-copy empty-copy">Quando um item vencer, ele aparecerá aqui. Por enquanto, você pode conhecer o conteúdo do caderno.</p>}</article>
       <article className="editorial-card study-note"><p className="card-kicker">COMO ESTUDAR</p><h2>Primeiro tente. Depois confira.</h2><p className="muted-copy">Veja o Guarani, fale em voz alta se quiser e tente lembrar o sentido. Só então revele a tradução e escolha o resultado.</p><div className="study-steps"><span><b>01</b> lembrar</span><span><b>02</b> revelar</span><span><b>03</b> registrar</span></div></article>
     </section>
     {pendingChoice && <div className="modal-backdrop" role="presentation"><div className="choice-modal" role="dialog" aria-modal="true" aria-labelledby="session-choice-title"><button className="modal-close" onClick={closeChoice} aria-label="Fechar">×</button><p className="card-kicker">MUITOS ATRASADOS</p><h2 id="session-choice-title">Vamos por partes?</h2><p>Há {dueCount} frases pendentes. Você pode fazer uma sessão curta agora ou revisar tudo de uma vez.</p><div className="modal-actions"><button className="button-quiet" onClick={startLimited}>Fazer 15</button><button className="button-seal" onClick={startAll}>Revisar tudo</button></div></div></div>}
@@ -266,15 +279,29 @@ function ReviewScreen({ phrase, session, showAnswer, onReveal, onAnswer, onExit 
   return <div className="page-wrap review-page"><div className="review-topline"><button className="text-link" onClick={onExit}>← Hoje</button><span>{session.queue.length + session.completed.length} cartões na sessão</span></div><div className="review-progress"><span>{session.completed.length + 1}/{total}</span><i><b style={{ width: `${progress}%` }} /></i><small>{session.queue[0]?.kind === "new" ? "nova" : session.queue[0]?.kind === "retry" ? "de novo" : "revisão"}</small></div><section className={`flashcard ${showAnswer ? "flipped" : ""}`} aria-live="polite"><p className="card-kicker">{showAnswer ? "SENTIDO EM PORTUGUÊS" : "TENTE LEMBRAR"}</p>{showAnswer ? <><strong className="answer-text">{phrase.portuguese}</strong>{phrase.parts.length > 0 && <div className="parts-list">{phrase.parts.map(part => <span key={`${part.surface}-${part.meaning}`}>{part.surface}{part.meaning ? ` · ${part.meaning}` : ""}</span>)}</div>}<VerificationLine phrase={phrase} /></> : <><strong className="phrase-text">{phrase.guarani}</strong><button className="button-quiet reveal-button" onClick={onReveal}>Mostrar resposta</button><small>fale em voz alta se quiser</small></>}</section>{showAnswer ? <div className="rating-row"><button className="rating-forgot" onClick={() => onAnswer("forgotten")}><span>Travei</span><small>volta para o fim</small></button><button className="rating-remembered" onClick={() => onAnswer("remembered")}><span>Lembrei</span><small>agendar próxima</small></button></div> : <p className="review-hint">A resposta só aparece depois da sua tentativa.</p>}</div>;
 }
 
-function PhrasesScreen({ phrases }: { phrases: Phrase[] }) {
+function PhrasesScreen({ phrases, words, onAddWord }: { phrases: Phrase[]; words: PersonalWord[]; onAddWord: (word: PersonalWord) => void }) {
   const [search, setSearch] = useState("");
   const [situation, setSituation] = useState("todas");
+  const [showAdd, setShowAdd] = useState(false);
   const situations = ["todas", ...Array.from(new Set(phrases.map(phrase => phrase.situation)))];
   const filtered = phrases.filter(phrase => {
     const matchesSearch = `${phrase.guarani} ${phrase.portuguese}`.toLowerCase().includes(search.toLowerCase());
     return matchesSearch && (situation === "todas" || phrase.situation === situation);
   });
-  return <div className="page-wrap"><PageHeader eyebrow="CONTEÚDO LOCAL" title="Frases" description="O caderno começa pequeno. Cada frase mostra com honestidade o que já foi conferido." /><div className="toolbar"><label className="search-field"><span>⌕</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar frase ou tradução" /></label><select value={situation} onChange={event => setSituation(event.target.value)} aria-label="Filtrar situação">{situations.map(item => <option key={item} value={item}>{item === "todas" ? "Todas as situações" : item}</option>)}</select><span className="toolbar-count">{filtered.length} {filtered.length === 1 ? "frase" : "frases"}</span></div><div className="phrase-list">{filtered.map(phrase => <article className="phrase-row" key={phrase.id}><div className="phrase-main"><span className="phrase-id">{phrase.id}</span><strong>{phrase.guarani}</strong><p>{phrase.portuguese}</p></div><span className="situation-tag">{phrase.situation}</span><div className="verification-stack"><VerificationBadge state={phrase.verification.phrase} label="frase" /><VerificationBadge state={phrase.verification.translation} label="tradução" /><VerificationBadge state={phrase.verification.parts === "conferidas" ? "conferida" : "a-conferir"} label="partes" /></div></article>)}{filtered.length === 0 && <div className="empty-note">Nenhuma frase encontrada.</div>}</div></div>;
+  const filteredWords = words.filter(word => `${word.guarani} ${word.portuguese}`.toLowerCase().includes(search.toLowerCase()));
+  return <div className="page-wrap"><PageHeader eyebrow="CONTEÚDO LOCAL" title="Frases" description="Frases guiadas para começar e palavras pessoais para quem quer guardar mais." action={<button className="button-seal" onClick={() => setShowAdd(true)}>Adicionar palavra <span>＋</span></button>} /><div className="toolbar"><label className="search-field"><span>⌕</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar frase ou palavra" /></label><select value={situation} onChange={event => setSituation(event.target.value)} aria-label="Filtrar situação">{situations.map(item => <option key={item} value={item}>{item === "todas" ? "Todas as situações" : item}</option>)}</select><span className="toolbar-count">{filtered.length + filteredWords.length} itens</span></div><div className="phrase-list">{filtered.map(phrase => <article className="phrase-row" key={phrase.id}><div className="phrase-main"><span className="phrase-id">{phrase.id} · FRASE GUIADA</span><strong>{phrase.guarani}</strong><p>{phrase.portuguese}</p></div><span className="situation-tag">{phrase.situation}</span><div className="verification-stack"><VerificationBadge state={phrase.verification.phrase} label="frase" /><VerificationBadge state={phrase.verification.translation} label="tradução" /><VerificationBadge state={phrase.verification.parts === "conferidas" ? "conferida" : "a-conferir"} label="partes" /></div></article>)}{filteredWords.map(word => <article className="phrase-row personal-row" key={word.id}><div className="phrase-main"><span className="phrase-id">{word.id} · PALAVRA PESSOAL</span><strong>{word.guarani}</strong><p>{word.portuguese}</p></div><span className="situation-tag">pessoal</span><div className="verification-stack"><VerificationBadge state={word.verification.translation} label="sentido" /><span className="verification-badge"><i />adicionada por você</span></div></article>)}{filtered.length === 0 && filteredWords.length === 0 && <div className="empty-note">Nenhum item encontrado.</div>}</div>{showAdd && <AddWordModal onClose={() => setShowAdd(false)} onSave={word => { onAddWord(word); setShowAdd(false); }} />}</div>;
+}
+
+function AddWordModal({ onClose, onSave }: { onClose: () => void; onSave: (word: PersonalWord) => void }) {
+  const [guarani, setGuarani] = useState("");
+  const [portuguese, setPortuguese] = useState("");
+  const [note, setNote] = useState("");
+  const canSave = guarani.trim().length > 0 && portuguese.trim().length > 0;
+  function save() {
+    if (!canSave) return;
+    onSave({ id: `personal-${Date.now()}`, type: "word", origin: "pessoal", guarani: guarani.trim(), portuguese: portuguese.trim(), situation: "pessoal", verification: { phrase: "conferida", translation: "a-conferir", parts: "não analisadas" }, parts: [], sources: [], note: note.trim() });
+  }
+  return <div className="modal-backdrop"><div className="choice-modal add-word-modal" role="dialog" aria-modal="true" aria-labelledby="add-word-title"><button className="modal-close" onClick={onClose} aria-label="Fechar">×</button><p className="card-kicker">ADIÇÃO PESSOAL</p><h2 id="add-word-title">Guardar uma palavra</h2><p>A palavra entra no seu caderno como <strong>a conferir</strong>. Você pode estudá-la sem alterar a base oficial.</p><label>Guarani<input autoFocus value={guarani} onChange={event => setGuarani(event.target.value)} placeholder="Forma ou expressão" /></label><label>Sentido em Português<input value={portuguese} onChange={event => setPortuguese(event.target.value)} placeholder="O que você acha que significa" /></label><label>Anotação opcional<textarea value={note} onChange={event => setNote(event.target.value)} placeholder="Fonte, contexto ou dúvida" rows={3} /></label><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={save} disabled={!canSave}>Adicionar</button></div></div></div>;
 }
 
 function BackupScreen({ content, appState, onRestore }: { content: ContentFile; appState: AppState; onRestore: (content: ContentFile, state: AppState) => void }) {
@@ -300,7 +327,7 @@ function BackupScreen({ content, appState, onRestore }: { content: ContentFile; 
       setError(caught instanceof Error ? caught.message : "Não foi possível ler este backup.");
     }
   }
-  return <div className="page-wrap"><PageHeader eyebrow="DADOS NO DISPOSITIVO" title="Backup" description="Leve suas frases e seu progresso com você. Nenhum dado precisa sair deste aparelho." /><section className="backup-grid"><article className="editorial-card backup-card"><p className="card-kicker">EXPORTAR</p><h2>Guardar uma cópia</h2><p className="muted-copy">Inclui o conteúdo local, o progresso, as anotações e as configurações da sessão.</p><button className="button-seal" onClick={exportBackup}>Baixar backup <span>↓</span></button></article><article className="editorial-card backup-card"><p className="card-kicker">RESTAURAR</p><h2>Trazer um backup</h2><p className="muted-copy">O arquivo será validado antes de qualquer alteração. Seus dados atuais só serão substituídos depois da confirmação.</p><input ref={inputRef} type="file" accept="application/json,.json" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void readFile(file); event.currentTarget.value = ""; }} /><button className="button-quiet" onClick={() => inputRef.current?.click()}>Escolher arquivo <span>→</span></button>{error && <p className="error-copy" role="alert">{error}</p>}</article></section>{pending && <div className="modal-backdrop"><div className="choice-modal" role="dialog" aria-modal="true"><button className="modal-close" onClick={() => setPending(null)} aria-label="Fechar">×</button><p className="card-kicker">BACKUP VALIDADO</p><h2>Restaurar este arquivo?</h2><p>{pending.content.phrases.length} frases e o progresso salvo em {new Date(pending.state.savedAt).toLocaleDateString("pt-BR")} serão colocados neste dispositivo.</p><div className="modal-actions"><button className="button-quiet" onClick={() => setPending(null)}>Cancelar</button><button className="button-seal" onClick={() => { onRestore(pending.content, pending.state); setPending(null); }}>Restaurar</button></div></div></div>}</div>;
+  return <div className="page-wrap"><PageHeader eyebrow="DADOS NO DISPOSITIVO" title="Backup" description="Leve suas frases, palavras pessoais e progresso com você. Nenhum dado precisa sair deste aparelho." /><section className="backup-grid"><article className="editorial-card backup-card"><p className="card-kicker">EXPORTAR</p><h2>Guardar uma cópia</h2><p className="muted-copy">Inclui o conteúdo local, as adições pessoais, o progresso, as anotações e as configurações da sessão.</p><button className="button-seal" onClick={exportBackup}>Baixar backup <span>↓</span></button></article><article className="editorial-card backup-card"><p className="card-kicker">RESTAURAR</p><h2>Trazer um backup</h2><p className="muted-copy">O arquivo será validado antes de qualquer alteração. Seus dados atuais só serão substituídos depois da confirmação.</p><input ref={inputRef} type="file" accept="application/json,.json" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void readFile(file); event.currentTarget.value = ""; }} /><button className="button-quiet" onClick={() => inputRef.current?.click()}>Escolher arquivo <span>→</span></button>{error && <p className="error-copy" role="alert">{error}</p>}</article></section>{pending && <div className="modal-backdrop"><div className="choice-modal" role="dialog" aria-modal="true"><button className="modal-close" onClick={() => setPending(null)} aria-label="Fechar">×</button><p className="card-kicker">BACKUP VALIDADO</p><h2>Restaurar este arquivo?</h2><p>{pending.content.phrases.length + pending.content.words.length} itens e o progresso salvo em {new Date(pending.state.savedAt).toLocaleDateString("pt-BR")} serão colocados neste dispositivo.</p><div className="modal-actions"><button className="button-quiet" onClick={() => setPending(null)}>Cancelar</button><button className="button-seal" onClick={() => { onRestore(pending.content, pending.state); setPending(null); }}>Restaurar</button></div></div></div>}</div>;
 }
 
 function VerificationBadge({ state, label }: { state: "a-conferir" | "conferida"; label: string }) {

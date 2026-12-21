@@ -5,6 +5,7 @@
   "phrases": [
     {
       "id": "gn-001",
+      "type": "phrase",
       "guarani": "Reiko porã pa?",
       "portuguese": "Tu estás bem?",
       "situation": "saudações",
@@ -17,5 +18,6 @@
       "sources": [],
       "note": "Exemplo inicial do resumo do projeto. Conferir com um dicionário ou falante antes de considerar a frase validada."
     }
-  ]
+  ],
+  "words": []
 }

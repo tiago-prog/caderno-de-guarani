@@ -20,7 +20,7 @@ export function parseBackup(value: unknown): BackupFile {
   if (candidate.language !== "gn" || !candidate.content || !candidate.appState) {
     throw new Error("O backup está incompleto ou pertence a outro aplicativo.");
   }
-  if (!Array.isArray(candidate.content.phrases)) throw new Error("O conteúdo do backup é inválido.");
+  if (!Array.isArray(candidate.content.phrases) || !Array.isArray(candidate.content.words ?? [])) throw new Error("O conteúdo do backup é inválido.");
   if (typeof candidate.appState.progress !== "object" || candidate.appState.progress === null) {
     throw new Error("O progresso do backup é inválido.");
   }

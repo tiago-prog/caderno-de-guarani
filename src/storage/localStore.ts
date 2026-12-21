@@ -17,7 +17,7 @@ export function loadContent(fallback: ContentFile): ContentFile {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as ContentFile;
     if (parsed.format !== "caderno-guarani-content" || !Array.isArray(parsed.phrases)) return fallback;
-    return parsed;
+    return { ...parsed, words: Array.isArray(parsed.words) ? parsed.words : [] };
   } catch {
     return fallback;
   }

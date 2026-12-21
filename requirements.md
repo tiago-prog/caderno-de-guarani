@@ -20,12 +20,14 @@ Aplicativo mobile-first local para estudar frases de Guarani para Português. A 
 - Todas as frases iniciais sem fonte validada começam como `a conferir`.
 - O progresso é salvo no dispositivo.
 - O backup é exportável, validado e pede confirmação antes de substituir os dados.
+- O usuário pode adicionar uma palavra ou expressão pessoal com apenas a forma em Guarani e o sentido em Português.
+- Adições pessoais começam como `a conferir`, entram no mesmo SRS quando incluídas e permanecem separadas do conteúdo oficial.
 
 ## Telas da primeira versão
 
 - **Hoje:** revisões, cartões novos, progresso e início da sessão.
 - **Revisão:** cartão, revelação da tradução e respostas.
-- **Frases:** lista, busca, situação e estado de conferência.
+- **Frases:** lista de frases e adições pessoais, busca, situação e estado de conferência.
 - **Backup:** exportação e restauração.
 
 ## Fora do escopo
@@ -34,4 +36,4 @@ Servidor, login, banco remoto, IA, dicionário, leitor de textos, compartilhamen
 
 ## Conteúdo
 
-A adição de palavras isoladas é secundária. As partes da palavra aparecem apenas como apoio dentro de cada frase. Uma pesquisa lexical ampla será feita em uma etapa posterior.
+A adição de palavras isoladas é secundária e opcional. As partes da palavra aparecem apenas como apoio dentro de cada frase. Uma pesquisa lexical ampla será feita em uma etapa posterior; palavras adicionadas pelo usuário não se tornam automaticamente parte da base oficial.

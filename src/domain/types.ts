@@ -24,6 +24,7 @@ export type PhraseVerification = {
 
 export type Phrase = {
   id: string;
+  type?: "phrase" | "word";
   guarani: string;
   portuguese: string;
   situation: string;
@@ -33,11 +34,17 @@ export type Phrase = {
   note: string;
 };
 
+export type PersonalWord = Phrase & {
+  type: "word";
+  origin: "pessoal";
+};
+
 export type ContentFile = {
   format: "caderno-guarani-content";
   formatVersion: 1;
   language: "gn";
   phrases: Phrase[];
+  words: PersonalWord[];
 };
 
 export type CardState = "new" | "learning" | "review";
