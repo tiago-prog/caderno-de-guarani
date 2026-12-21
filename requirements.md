@@ -1,0 +1,37 @@
+# Requisitos — Caderno de Guarani
+
+## Objetivo
+
+Aplicativo mobile-first local para estudar frases de Guarani para Português. A primeira versão valida o ciclo essencial de estudo sem servidor, login ou IA.
+
+## Escopo fechado
+
+- O cartão representa uma frase completa em Guarani.
+- O exercício principal é ver o Guarani e lembrar o sentido em Português.
+- Falar em voz alta é um hábito do estudante, mas não recebe nota do aplicativo.
+- As respostas são `Lembrei` e `Travei`.
+- Ao travar pela primeira vez, o cartão volta para o fim da sessão.
+- Ao travar pela segunda vez na mesma sessão, o cartão fica para o dia seguinte e reinicia o ciclo.
+- Os intervalos são 1, 3, 7, 14 e 30 dias.
+- Cartões vencidos e atrasados têm prioridade sobre cartões novos.
+- O limite padrão é de 5 cartões novos por dia.
+- Quando houver muitos atrasados, o usuário pode escolher uma sessão de 15 cartões.
+- A frase, a tradução e as partes possuem estados de conferência separados.
+- Todas as frases iniciais sem fonte validada começam como `a conferir`.
+- O progresso é salvo no dispositivo.
+- O backup é exportável, validado e pede confirmação antes de substituir os dados.
+
+## Telas da primeira versão
+
+- **Hoje:** revisões, cartões novos, progresso e início da sessão.
+- **Revisão:** cartão, revelação da tradução e respostas.
+- **Frases:** lista, busca, situação e estado de conferência.
+- **Backup:** exportação e restauração.
+
+## Fora do escopo
+
+Servidor, login, banco remoto, IA, dicionário, leitor de textos, compartilhamento, edição de frases dentro do app, métricas detalhadas, catálogo independente de palavras, áudio integrado e sincronização entre dispositivos.
+
+## Conteúdo
+
+A adição de palavras isoladas é secundária. As partes da palavra aparecem apenas como apoio dentro de cada frase. Uma pesquisa lexical ampla será feita em uma etapa posterior.

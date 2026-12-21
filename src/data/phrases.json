@@ -1,0 +1,21 @@
+{
+  "format": "caderno-guarani-content",
+  "formatVersion": 1,
+  "language": "gn",
+  "phrases": [
+    {
+      "id": "gn-001",
+      "guarani": "Reiko porã pa?",
+      "portuguese": "Tu estás bem?",
+      "situation": "saudações",
+      "verification": {
+        "phrase": "a-conferir",
+        "translation": "a-conferir",
+        "parts": "não analisadas"
+      },
+      "parts": [],
+      "sources": [],
+      "note": "Exemplo inicial do resumo do projeto. Conferir com um dicionário ou falante antes de considerar a frase validada."
+    }
+  ]
+}
