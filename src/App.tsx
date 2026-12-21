@@ -151,7 +151,7 @@ function App() {
           />
         )}
         {route === "review" && (!currentPhrase || !session) && (
-          <ReviewLobby dueCount={dueCount} newCount={newCount} onStart={requestSession} />
+          <ReviewLobby dueCount={dueCount} newCount={newCount} canStart={dueCount > 0 || (newCount > 0 && newRemaining > 0)} onStart={requestSession} />
         )}
         {route === "phrases" && <PhrasesScreen phrases={content.phrases} />}
         {route === "backup" && (
@@ -256,8 +256,8 @@ function TodayScreen({
   </div>;
 }
 
-function ReviewLobby({ dueCount, newCount, onStart }: { dueCount: number; newCount: number; onStart: () => void }) {
-  return <div className="page-wrap review-page"><PageHeader eyebrow="REVISÃO · SESSÃO" title="Revisar" description="Os cartões vencidos vêm primeiro. Frases novas entram depois, até o limite do dia." /><section className="review-lobby"><div className="review-lobby-stats"><article><p className="card-kicker">VENCIDAS</p><strong>{dueCount}</strong><p>aguardando revisão</p></article><article><p className="card-kicker">NOVAS</p><strong>{Math.min(newCount, NEW_DAILY_LIMIT)}</strong><p>disponíveis hoje</p></article><article><p className="card-kicker">RITMO</p><strong>5</strong><p>novas por dia</p></article></div><div className="review-choice"><p className="card-kicker">PRÓXIMO PASSO</p><h2>Uma frase por vez.</h2><p>Não há pressão para acertar tudo. O importante é tentar lembrar antes de olhar a resposta.</p><button className="button-seal" onClick={onStart} disabled={dueCount === 0 && newCount === 0}>Começar sessão <span>→</span></button></div></section></div>;
+function ReviewLobby({ dueCount, newCount, canStart, onStart }: { dueCount: number; newCount: number; canStart: boolean; onStart: () => void }) {
+  return <div className="page-wrap review-page"><PageHeader eyebrow="REVISÃO · SESSÃO" title="Revisar" description="Os cartões vencidos vêm primeiro. Frases novas entram depois, até o limite do dia." /><section className="review-lobby"><div className="review-lobby-stats"><article><p className="card-kicker">VENCIDAS</p><strong>{dueCount}</strong><p>aguardando revisão</p></article><article><p className="card-kicker">NOVAS</p><strong>{Math.min(newCount, NEW_DAILY_LIMIT)}</strong><p>disponíveis hoje</p></article><article><p className="card-kicker">RITMO</p><strong>5</strong><p>novas por dia</p></article></div><div className="review-choice"><p className="card-kicker">PRÓXIMO PASSO</p><h2>Uma frase por vez.</h2><p>Não há pressão para acertar tudo. O importante é tentar lembrar antes de olhar a resposta.</p><button className="button-seal" onClick={onStart} disabled={!canStart}>Começar sessão <span>→</span></button></div></section></div>;
 }
 
 function ReviewScreen({ phrase, session, showAnswer, onReveal, onAnswer, onExit }: { phrase: Phrase; session: StudySession; showAnswer: boolean; onReveal: () => void; onAnswer: (answer: "remembered" | "forgotten") => void; onExit: () => void }) {
