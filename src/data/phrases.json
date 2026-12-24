@@ -8,7 +8,7 @@
       "type": "phrase",
       "guarani": "Reiko porã pa?",
       "portuguese": "Tu estás bem?",
-      "situation": "saudações",
+      "situation": "Conjunto 1 · saudações · a conferir",
       "verification": {
         "phrase": "a-conferir",
         "translation": "a-conferir",
@@ -16,7 +16,306 @@
       },
       "parts": [],
       "sources": [],
-      "note": "Exemplo inicial do resumo do projeto. Conferir com um dicionário ou falante antes de considerar a frase validada."
+      "note": "Exemplo inicial do projeto. Mantido como a conferir até comparação específica com a fonte ou um falante."
+    },
+    {
+      "id": "gn-002",
+      "type": "phrase",
+      "guarani": "Revy porã pa?",
+      "portuguese": "Você se levantou bem?",
+      "situation": "Conjunto 1 · saudações",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avei",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo apresentado no verbete avei."
+        }
+      ],
+      "note": "Cartão baseado em exemplo lexical documentado; revisar depois em contexto mais amplo."
+    },
+    {
+      "id": "gn-003",
+      "type": "phrase",
+      "guarani": "Avy porã.",
+      "portuguese": "Levantei-me bem.",
+      "situation": "Conjunto 1 · saudações",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avei",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Resposta do diálogo apresentado no verbete avei."
+        }
+      ],
+      "note": "Resposta curta para reconhecimento."
+    },
+    {
+      "id": "gn-004",
+      "type": "phrase",
+      "guarani": "Ha'vy ndee?",
+      "portuguese": "E você?",
+      "situation": "Conjunto 1 · saudações",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avei",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Pergunta apresentada no diálogo do verbete avei."
+        }
+      ],
+      "note": "Bloco curto de interação."
+    },
+    {
+      "id": "gn-005",
+      "type": "phrase",
+      "guarani": "Xee avy porã avei.",
+      "portuguese": "Eu me levantei bem também.",
+      "situation": "Conjunto 1 · saudações",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avei",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Resposta apresentada no diálogo do verbete avei."
+        }
+      ],
+      "note": "Mostra o uso de avei como elemento aditivo."
+    },
+    {
+      "id": "gn-006",
+      "type": "phrase",
+      "guarani": "Xee any.",
+      "portuguese": "Eu não.",
+      "situation": "Conjunto 1 · respostas",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete any",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo de resposta negativa apresentado no verbete any."
+        }
+      ],
+      "note": "A forma any aparece como resposta negativa; a tradução deve ser lida dentro da pergunta original."
+    },
+    {
+      "id": "gn-007",
+      "type": "phrase",
+      "guarani": "Ndeayvu ma anhetê.",
+      "portuguese": "Sua palavra é verdade.",
+      "situation": "Conjunto 1 · fala social",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete anhetê",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo apresentado no verbete anhetê."
+        }
+      ],
+      "note": "Cartão para observar ayvu como palavra, fala ou discurso."
+    },
+    {
+      "id": "gn-008",
+      "type": "phrase",
+      "guarani": "Ijayvu xereve.",
+      "portuguese": "Falou comigo.",
+      "situation": "Conjunto 1 · fala social",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete ayvu",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo apresentado no verbete ayvu."
+        }
+      ],
+      "note": "Expressão de fala dirigida a outra pessoa."
+    },
+    {
+      "id": "gn-009",
+      "type": "phrase",
+      "guarani": "Ijayvu vaipa.",
+      "portuguese": "Falou muito, com dureza.",
+      "situation": "Conjunto 1 · fala social",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete ayvu",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo apresentado no verbete ayvu."
+        }
+      ],
+      "note": "A tradução envolve modo de falar e contexto, não apenas quantidade de palavras."
+    },
+    {
+      "id": "gn-010",
+      "type": "phrase",
+      "guarani": "Ijayvu mbeguei.",
+      "portuguese": "Falou baixinho.",
+      "situation": "Conjunto 1 · fala social",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete ayvu",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo apresentado no verbete ayvu."
+        }
+      ],
+      "note": "Expressão útil para reconhecer intensidade e modo da fala."
+    },
+    {
+      "id": "gn-011",
+      "type": "phrase",
+      "guarani": "Aendu kuaa.",
+      "portuguese": "Entendo; sei o sentido do que foi dito.",
+      "situation": "Conjunto 1 · escuta",
+      "verification": {
+        "phrase": "a-conferir",
+        "translation": "a-conferir",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete endu kuaa",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "O verbete define a expressão como entender ou saber o sentido de uma fala."
+        }
+      ],
+      "note": "A forma foi adaptada para um cartão de reconhecimento; revisar a flexão em uso real."
+    },
+    {
+      "id": "gn-012",
+      "type": "phrase",
+      "guarani": "Ava'i oavaxi re oma'e vy oje'o.",
+      "portuguese": "O menino foi olhar seu milho.",
+      "situation": "Conjunto 1 · alimentação e rotina",
+      "verification": {
+        "phrase": "a-conferir",
+        "translation": "a-conferir",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avaxi",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo lexical relacionado a milho e milharal; a transcrição OCR pode exigir conferência no PDF."
+        }
+      ],
+      "note": "Mantido como cartão de leitura; conferir a segmentação e a grafia na edição visual antes de considerar a frase plenamente validada."
+    },
+    {
+      "id": "gn-013",
+      "type": "phrase",
+      "guarani": "Ayvukue.",
+      "portuguese": "Conversa fiada; fofoca.",
+      "situation": "Conjunto 1 · fala social",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete ayvu",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Entrada lexical explícita para conversa fiada e fofoca."
+        },
+        {
+          "label": "Pissolato, Palavra e(m) movimento",
+          "url": "https://www.scielo.br/j/mana/a/ttgR9CRkS96QgxwsmXStjWk/?lang=pt",
+          "note": "Estudo contextual sobre fala, fofoca e cuidado nas relações."
+        }
+      ],
+      "note": "A palavra deve ser estudada junto com o contexto social descrito nas fontes."
+    },
+    {
+      "id": "gn-014",
+      "type": "phrase",
+      "guarani": "Avaxi ku'i.",
+      "portuguese": "Fubá ou farinha feita de grãos de milho torrados.",
+      "situation": "Conjunto 1 · alimentação",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avaxi ku'i",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Entrada lexical sobre preparo de milho."
+        }
+      ],
+      "note": "Item cultural e alimentar; manter a descrição da fonte no cartão."
+    },
+    {
+      "id": "gn-015",
+      "type": "phrase",
+      "guarani": "Avaxi ku'i mbaipy.",
+      "portuguese": "Mingau de milho.",
+      "situation": "Conjunto 1 · alimentação",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Dooley, Léxico Guarani, dialeto Mbyá, verbete avaxi ku'i mbaipy",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Entrada lexical sobre preparo de milho."
+        }
+      ],
+      "note": "Item cultural e alimentar; estudar como expressão composta."
     }
   ],
   "words": []
