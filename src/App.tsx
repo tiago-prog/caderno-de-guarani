@@ -175,7 +175,7 @@ function App() {
           <ReviewLobby dueCount={dueCount} newCount={newCount} canStart={dueCount > 0 || (newCount > 0 && newRemaining > 0)} onStart={requestSession} />
         )}
         {route === "phrases" && <PhrasesScreen phrases={content.phrases} words={content.words} onAddWord={addPersonalWord} />}
-        {route === "reader" && <ReaderScreen documents={readerDocuments} onChange={updateReaderDocuments} onAddWord={addPersonalWord} />}
+        {route === "reader" && <ReaderScreen documents={readerDocuments} vocabulary={studyItems} onChange={updateReaderDocuments} onAddWord={addPersonalWord} />}
         {route === "backup" && (
           <BackupScreen
             content={content}
@@ -314,22 +314,44 @@ function AddWordModal({ onClose, onSave }: { onClose: () => void; onSave: (word:
   return <div className="modal-backdrop"><div className="choice-modal add-word-modal" role="dialog" aria-modal="true" aria-labelledby="add-word-title"><button className="modal-close" onClick={onClose} aria-label="Fechar">×</button><p className="card-kicker">ADIÇÃO PESSOAL</p><h2 id="add-word-title">Guardar uma palavra</h2><p>A palavra entra no seu caderno como <strong>a conferir</strong>. Você pode estudá-la sem alterar a base oficial.</p><label>Guarani<input autoFocus value={guarani} onChange={event => setGuarani(event.target.value)} placeholder="Forma ou expressão" /></label><label>Sentido em Português<input value={portuguese} onChange={event => setPortuguese(event.target.value)} placeholder="O que você acha que significa" /></label><label>Anotação opcional<textarea value={note} onChange={event => setNote(event.target.value)} placeholder="Fonte, contexto ou dúvida" rows={3} /></label><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={save} disabled={!canSave}>Adicionar</button></div></div></div>;
 }
 
-function ReaderScreen({ documents, onChange, onAddWord }: { documents: ReaderDocument[]; onChange: (documents: ReaderDocument[]) => void; onAddWord: (word: PersonalWord) => void }) {
+function normalizeReaderToken(value: string) {
+  return value.toLocaleLowerCase("pt-BR").replace(/[.,!?;:()[\]"“”]/g, "").trim();
+}
+
+function readerTokens(text: string) {
+  return text.split(/(\s+|[.,!?;:()[\]"“”]+)/).filter(Boolean);
+}
+
+function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { documents: ReaderDocument[]; vocabulary: Phrase[]; onChange: (documents: ReaderDocument[]) => void; onAddWord: (word: PersonalWord) => void }) {
   const [selectedId, setSelectedId] = useState<string | null>(documents[0]?.id ?? null);
   const [selectedText, setSelectedText] = useState("");
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [selectedToken, setSelectedToken] = useState("");
+  const [mode, setMode] = useState<"read" | "edit">("read");
   const current = documents.find(document => document.id === selectedId) ?? null;
+  const tokens = current ? readerTokens(current.text) : [];
+  const uniqueTokens = Array.from(new Set(tokens.filter(token => /\p{L}/u.test(token)).map(normalizeReaderToken))).filter(Boolean);
+  const selectedEntry = vocabulary.find(item => normalizeReaderToken(item.guarani) === selectedToken);
+  const knownEntries = uniqueTokens.map(token => ({ token, entry: vocabulary.find(item => normalizeReaderToken(item.guarani) === token) })).filter(item => item.entry || item.token === selectedToken);
 
   function createDocument() {
     const document: ReaderDocument = { id: `reader-${Date.now()}`, title: "Novo texto", text: "", updatedAt: new Date().toISOString() };
     onChange([document, ...documents]);
     setSelectedId(document.id);
     setSelectedText("");
+    setSelectedToken("");
+    setMode("edit");
   }
 
   function updateCurrent(changes: Partial<ReaderDocument>) {
     if (!current) return;
     onChange(documents.map(document => document.id === current.id ? { ...document, ...changes, updatedAt: new Date().toISOString() } : document));
+  }
+
+  function selectDocument(id: string) {
+    setSelectedId(id);
+    setSelectedText("");
+    setSelectedToken("");
+    setMode("read");
   }
 
   function deleteCurrent() {
@@ -338,10 +360,11 @@ function ReaderScreen({ documents, onChange, onAddWord }: { documents: ReaderDoc
     onChange(remaining);
     setSelectedId(remaining[0]?.id ?? null);
     setSelectedText("");
+    setSelectedToken("");
   }
 
   function addSelectedToNotebook() {
-    const value = selectedText.trim();
+    const value = (selectedText || selectedToken).trim();
     if (!value) return;
     const portuguese = window.prompt("Qual é o sentido deste trecho em português?");
     if (!portuguese?.trim()) return;
@@ -361,20 +384,25 @@ function ReaderScreen({ documents, onChange, onAddWord }: { documents: ReaderDoc
   }
 
   return <div className="page-wrap reader-page">
-    <PageHeader eyebrow="LEITURA LOCAL · SEM DIÁRIO ONLINE" title="Leitor" description="Cole um texto em Guarani Mbya, leia com calma e guarde trechos pessoais sem sair do dispositivo." action={<button className="button-seal" onClick={createDocument}>Novo texto <span>＋</span></button>} />
+    <PageHeader eyebrow="LEITURA LOCAL · SEM DIÁRIO ONLINE" title="Leitor" description="Leia com calma, toque nas palavras e veja o vocabulário conhecido ao lado. Textos e seleções ficam no dispositivo." action={<button className="button-seal" onClick={createDocument}>Novo texto <span>＋</span></button>} />
     <div className="reader-layout">
       <aside className="reader-library editorial-card">
         <div className="section-title"><div><p className="card-kicker">MEUS TEXTOS</p><h2>{documents.length}</h2></div></div>
         {documents.length === 0 && <p className="muted-copy">Ainda não há textos salvos. Comece colando um trecho que você ouviu fora do app.</p>}
-        <div className="reader-document-list">{documents.map(document => <button key={document.id} className={`reader-document ${document.id === selectedId ? "active" : ""}`} onClick={() => { setSelectedId(document.id); setSelectedText(""); }}><strong>{document.title || "Sem título"}</strong><small>{document.text.trim() ? `${document.text.trim().split(/\s+/).length} palavras` : "vazio"}</small></button>)}</div>
+        <div className="reader-document-list">{documents.map(document => <button key={document.id} className={`reader-document ${document.id === selectedId ? "active" : ""}`} onClick={() => selectDocument(document.id)}><strong>{document.title || "Sem título"}</strong><small>{document.text.trim() ? `${document.text.trim().split(/\s+/).length} palavras` : "vazio"}</small></button>)}</div>
       </aside>
       <section className="reader-editor editorial-card">
         {!current ? <div className="reader-empty"><p className="card-kicker">PRIMEIRO TEXTO</p><h2>Comece por um trecho que você ouviu.</h2><p className="muted-copy">O leitor não corrige nem traduz. Ele serve para guardar, reler e selecionar partes para seu caderno pessoal.</p><button className="button-seal" onClick={createDocument}>Criar texto <span>→</span></button></div> : <>
-          <div className="reader-editor-head"><label className="reader-title-label">Título<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} /></label><button className="text-link" onClick={deleteCurrent}>Apagar texto</button></div>
-          <textarea ref={textareaRef} className="reader-textarea" value={current.text} onChange={event => updateCurrent({ text: event.target.value })} onSelect={event => { const target = event.currentTarget; setSelectedText(target.value.slice(target.selectionStart, target.selectionEnd)); }} placeholder="Cole aqui uma frase, transcrição ou trecho de estudo..." />
-          <div className="reader-tools"><span>{selectedText ? "Trecho selecionado" : "Selecione uma palavra ou frase para guardar"}</span><button className="button-quiet" onClick={addSelectedToNotebook} disabled={!selectedText.trim()}>Guardar seleção no caderno</button></div>
+          <div className="reader-editor-head"><label className="reader-title-label">Título<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} /></label><div className="reader-mode-actions"><button className={mode === "read" ? "button-seal" : "button-quiet"} onClick={() => setMode("read")}>Ler</button><button className={mode === "edit" ? "button-seal" : "button-quiet"} onClick={() => setMode("edit")}>Editar</button><button className="text-link" onClick={deleteCurrent}>Apagar</button></div></div>
+          {mode === "edit" ? <textarea className="reader-textarea" value={current.text} onChange={event => updateCurrent({ text: event.target.value })} placeholder="Cole aqui uma frase, transcrição ou trecho de estudo..." /> : <div className="reader-reading-surface" aria-label="Texto para leitura">{tokens.length ? tokens.map((token, index) => /\p{L}/u.test(token) ? <button key={`${token}-${index}`} className={`reader-token ${normalizeReaderToken(token) === selectedToken ? "selected" : ""}`} onClick={() => { setSelectedToken(normalizeReaderToken(token)); setSelectedText(""); }}>{token}</button> : <span key={`${token}-${index}`}>{token}</span>) : <span className="reader-placeholder">O texto aparecerá aqui depois que você colar um trecho no modo Editar.</span>}</div>}
+          <div className="reader-tools"><span>{selectedText || selectedToken ? `Selecionado: ${selectedText || selectedToken}` : "Toque em uma palavra para consultar"}</span><button className="button-quiet" onClick={addSelectedToNotebook} disabled={!selectedText.trim() && !selectedToken}>Guardar seleção no caderno</button></div>
         </>}
       </section>
+      <aside className="reader-vocabulary editorial-card">
+        <p className="card-kicker">VOCABULÁRIO DO TEXTO</p><h2>{knownEntries.length}</h2><p className="muted-copy">Palavras que já têm uma entrada no caderno aparecem com sentido.</p>
+        <div className="vocabulary-list">{knownEntries.length ? knownEntries.map(({ token, entry }) => <button key={token} className={`vocabulary-item ${token === selectedToken ? "active" : ""}`} onClick={() => setSelectedToken(token)}><strong>{token}</strong><span>{entry?.portuguese ?? "a conferir"}</span></button>) : <p className="muted-copy">Toque em uma palavra ou adicione o texto ao caderno para começar.</p>}</div>
+        {selectedToken && <div className="vocabulary-detail"><span className="card-kicker">PALAVRA SELECIONADA</span><strong>{selectedToken}</strong><p>{selectedEntry?.portuguese ?? "Ainda não há sentido registrado para esta forma."}</p><button className="button-quiet" onClick={addSelectedToNotebook}>Guardar no caderno</button></div>}
+      </aside>
     </div>
   </div>;
 }
