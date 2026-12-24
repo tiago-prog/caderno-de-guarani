@@ -5,16 +5,18 @@ import { applySessionAnswer, buildSession, countNewCards, ensureProgress, initia
 import { isDue } from "./domain/srs";
 import type { AppState, CardProgress, ContentFile, PersonalWord, Phrase, StudySession } from "./domain/types";
 import { loadContent, loadState, saveApp, todayKey } from "./storage/localStore";
+import { loadReaderDocuments, saveReaderDocuments, type ReaderDocument } from "./storage/readerStore";
 
 const DEFAULT_CONTENT = defaultContent as ContentFile;
 const NEW_DAILY_LIMIT = 5;
 
-type Route = "today" | "review" | "phrases" | "backup";
+type Route = "today" | "review" | "phrases" | "reader" | "backup";
 
 function routeFromPath(): Route {
   const path = window.location.pathname;
   if (path === "/review") return "review";
   if (path === "/phrases") return "phrases";
+  if (path === "/reader") return "reader";
   if (path === "/backup") return "backup";
   return "today";
 }
@@ -43,6 +45,7 @@ function App() {
   const [showAnswer, setShowAnswer] = useState(false);
   const [pendingChoice, setPendingChoice] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [readerDocuments, setReaderDocuments] = useState<ReaderDocument[]>(loadReaderDocuments);
 
   const today = todayKey();
   const progress = appState.progress;
@@ -134,6 +137,11 @@ function App() {
     setNotice("Palavra pessoal adicionada ao caderno.");
   }
 
+  function updateReaderDocuments(next: ReaderDocument[]) {
+    setReaderDocuments(next);
+    saveReaderDocuments(next);
+  }
+
   return (
     <div className="learning-app">
       <Sidebar route={route} dueCount={dueCount} />
@@ -167,6 +175,7 @@ function App() {
           <ReviewLobby dueCount={dueCount} newCount={newCount} canStart={dueCount > 0 || (newCount > 0 && newRemaining > 0)} onStart={requestSession} />
         )}
         {route === "phrases" && <PhrasesScreen phrases={content.phrases} words={content.words} onAddWord={addPersonalWord} />}
+        {route === "reader" && <ReaderScreen documents={readerDocuments} onChange={updateReaderDocuments} onAddWord={addPersonalWord} />}
         {route === "backup" && (
           <BackupScreen
             content={content}
@@ -201,6 +210,7 @@ function navItems(dueCount: number) {
     { route: "today" as Route, label: "Hoje", glyph: "今", count: dueCount },
     { route: "review" as Route, label: "Revisão", glyph: "學", count: 0 },
     { route: "phrases" as Route, label: "Frases", glyph: "文", count: 0 },
+    { route: "reader" as Route, label: "Leitor", glyph: "▤", count: 0 },
     { route: "backup" as Route, label: "Backup", glyph: "↗", count: 0 },
   ];
 }
@@ -302,6 +312,71 @@ function AddWordModal({ onClose, onSave }: { onClose: () => void; onSave: (word:
     onSave({ id: `personal-${Date.now()}`, type: "word", origin: "pessoal", guarani: guarani.trim(), portuguese: portuguese.trim(), situation: "pessoal", verification: { phrase: "conferida", translation: "a-conferir", parts: "não analisadas" }, parts: [], sources: [], note: note.trim() });
   }
   return <div className="modal-backdrop"><div className="choice-modal add-word-modal" role="dialog" aria-modal="true" aria-labelledby="add-word-title"><button className="modal-close" onClick={onClose} aria-label="Fechar">×</button><p className="card-kicker">ADIÇÃO PESSOAL</p><h2 id="add-word-title">Guardar uma palavra</h2><p>A palavra entra no seu caderno como <strong>a conferir</strong>. Você pode estudá-la sem alterar a base oficial.</p><label>Guarani<input autoFocus value={guarani} onChange={event => setGuarani(event.target.value)} placeholder="Forma ou expressão" /></label><label>Sentido em Português<input value={portuguese} onChange={event => setPortuguese(event.target.value)} placeholder="O que você acha que significa" /></label><label>Anotação opcional<textarea value={note} onChange={event => setNote(event.target.value)} placeholder="Fonte, contexto ou dúvida" rows={3} /></label><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={save} disabled={!canSave}>Adicionar</button></div></div></div>;
+}
+
+function ReaderScreen({ documents, onChange, onAddWord }: { documents: ReaderDocument[]; onChange: (documents: ReaderDocument[]) => void; onAddWord: (word: PersonalWord) => void }) {
+  const [selectedId, setSelectedId] = useState<string | null>(documents[0]?.id ?? null);
+  const [selectedText, setSelectedText] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const current = documents.find(document => document.id === selectedId) ?? null;
+
+  function createDocument() {
+    const document: ReaderDocument = { id: `reader-${Date.now()}`, title: "Novo texto", text: "", updatedAt: new Date().toISOString() };
+    onChange([document, ...documents]);
+    setSelectedId(document.id);
+    setSelectedText("");
+  }
+
+  function updateCurrent(changes: Partial<ReaderDocument>) {
+    if (!current) return;
+    onChange(documents.map(document => document.id === current.id ? { ...document, ...changes, updatedAt: new Date().toISOString() } : document));
+  }
+
+  function deleteCurrent() {
+    if (!current || !window.confirm("Apagar este texto do dispositivo?")) return;
+    const remaining = documents.filter(document => document.id !== current.id);
+    onChange(remaining);
+    setSelectedId(remaining[0]?.id ?? null);
+    setSelectedText("");
+  }
+
+  function addSelectedToNotebook() {
+    const value = selectedText.trim();
+    if (!value) return;
+    const portuguese = window.prompt("Qual é o sentido deste trecho em português?");
+    if (!portuguese?.trim()) return;
+    onAddWord({
+      id: `personal-${Date.now()}`,
+      type: "word",
+      origin: "pessoal",
+      guarani: value,
+      portuguese: portuguese.trim(),
+      situation: "leitor",
+      verification: { phrase: "conferida", translation: "a-conferir", parts: "não analisadas" },
+      parts: [],
+      sources: [],
+      note: `Trecho selecionado no leitor: ${current?.title ?? "texto sem título"}`,
+    });
+    setSelectedText("");
+  }
+
+  return <div className="page-wrap reader-page">
+    <PageHeader eyebrow="LEITURA LOCAL · SEM DIÁRIO ONLINE" title="Leitor" description="Cole um texto em Guarani Mbya, leia com calma e guarde trechos pessoais sem sair do dispositivo." action={<button className="button-seal" onClick={createDocument}>Novo texto <span>＋</span></button>} />
+    <div className="reader-layout">
+      <aside className="reader-library editorial-card">
+        <div className="section-title"><div><p className="card-kicker">MEUS TEXTOS</p><h2>{documents.length}</h2></div></div>
+        {documents.length === 0 && <p className="muted-copy">Ainda não há textos salvos. Comece colando um trecho que você ouviu fora do app.</p>}
+        <div className="reader-document-list">{documents.map(document => <button key={document.id} className={`reader-document ${document.id === selectedId ? "active" : ""}`} onClick={() => { setSelectedId(document.id); setSelectedText(""); }}><strong>{document.title || "Sem título"}</strong><small>{document.text.trim() ? `${document.text.trim().split(/\s+/).length} palavras` : "vazio"}</small></button>)}</div>
+      </aside>
+      <section className="reader-editor editorial-card">
+        {!current ? <div className="reader-empty"><p className="card-kicker">PRIMEIRO TEXTO</p><h2>Comece por um trecho que você ouviu.</h2><p className="muted-copy">O leitor não corrige nem traduz. Ele serve para guardar, reler e selecionar partes para seu caderno pessoal.</p><button className="button-seal" onClick={createDocument}>Criar texto <span>→</span></button></div> : <>
+          <div className="reader-editor-head"><label className="reader-title-label">Título<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} /></label><button className="text-link" onClick={deleteCurrent}>Apagar texto</button></div>
+          <textarea ref={textareaRef} className="reader-textarea" value={current.text} onChange={event => updateCurrent({ text: event.target.value })} onSelect={event => { const target = event.currentTarget; setSelectedText(target.value.slice(target.selectionStart, target.selectionEnd)); }} placeholder="Cole aqui uma frase, transcrição ou trecho de estudo..." />
+          <div className="reader-tools"><span>{selectedText ? "Trecho selecionado" : "Selecione uma palavra ou frase para guardar"}</span><button className="button-quiet" onClick={addSelectedToNotebook} disabled={!selectedText.trim()}>Guardar seleção no caderno</button></div>
+        </>}
+      </section>
+    </div>
+  </div>;
 }
 
 function BackupScreen({ content, appState, onRestore }: { content: ContentFile; appState: AppState; onRestore: (content: ContentFile, state: AppState) => void }) {
