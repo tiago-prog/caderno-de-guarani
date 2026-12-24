@@ -1,0 +1,194 @@
+{
+  "format": "caderno-guarani-reviewed-batch",
+  "formatVersion": 1,
+  "language": "gn",
+  "cards": [
+    {
+      "id": "gn-016",
+      "type": "phrase",
+      "guarani": "Aike opy.",
+      "portuguese": "Entrei na casa de reza.",
+      "situation": "Conjunto 2 · território e opy",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "conferidas"
+      },
+      "parts": [
+        {
+          "surface": "a-",
+          "meaning": "1ª pessoa do singular",
+          "role": "flexão de pessoa",
+          "confidence": "segura"
+        },
+        {
+          "surface": "ike",
+          "meaning": "entrar",
+          "role": "radical verbal",
+          "confidence": "incerta"
+        },
+        {
+          "surface": "opy",
+          "meaning": "casa de reza",
+          "role": "nome",
+          "confidence": "segura"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo do verbete do prefixo a-, com a forma de primeira pessoa. A tradução cultural de opy foi mantida como “casa de reza” a partir do uso Mbya; as partes ainda não foram analisadas no app."
+        }
+      ],
+      "note": "Exemplo do verbete do prefixo a-, com a forma de primeira pessoa. A tradução cultural de opy foi mantida como “casa de reza” a partir do uso Mbya; as partes ainda não foram analisadas no app."
+    },
+    {
+      "id": "gn-017",
+      "type": "phrase",
+      "guarani": "Avaxi ty.",
+      "portuguese": "Milharal.",
+      "situation": "Conjunto 2 · alimentação e roça",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Entrada lexical documentada para milharal. Mantido como frase nominal curta para reconhecimento de vocabulário da roça."
+        }
+      ],
+      "note": "Entrada lexical documentada para milharal. Mantido como frase nominal curta para reconhecimento de vocabulário da roça."
+    },
+    {
+      "id": "gn-018",
+      "type": "phrase",
+      "guarani": "Tereo eme a katy.",
+      "portuguese": "Não vá por aqui.",
+      "situation": "Conjunto 2 · espaço e direção",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo documentado com indicação gestual de direção. A expressão depende do contexto e não deve ser tratada como tradução universal de “a katy”."
+        }
+      ],
+      "note": "Exemplo documentado com indicação gestual de direção. A expressão depende do contexto e não deve ser tratada como tradução universal de “a katy”."
+    },
+    {
+      "id": "gn-019",
+      "type": "phrase",
+      "guarani": "Xeru hekony xeryvy ro py.",
+      "portuguese": "Meu pai está na casa do meu irmão.",
+      "situation": "Conjunto 2 · parentesco e casa",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo documentado de localização e posse relacional. A análise morfológica completa foi deixada para uma etapa gramatical posterior."
+        }
+      ],
+      "note": "Exemplo documentado de localização e posse relacional. A análise morfológica completa foi deixada para uma etapa gramatical posterior."
+    },
+    {
+      "id": "gn-020",
+      "type": "phrase",
+      "guarani": "Teko porã rupi ikuai va'e ovy'a 'rã.",
+      "portuguese": "Os que viverem uma vida correta serão felizes.",
+      "situation": "Conjunto 2 · teko porã",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo documentado no verbete teko porã. Termo cultural mantido dentro da frase, sem reduzir seu sentido a uma tradução isolada."
+        }
+      ],
+      "note": "Exemplo documentado no verbete teko porã. Termo cultural mantido dentro da frase, sem reduzir seu sentido a uma tradução isolada."
+    },
+    {
+      "id": "gn-021",
+      "type": "phrase",
+      "guarani": "Gueko porã reve omano.",
+      "portuguese": "Morreu com uma vida boa.",
+      "situation": "Conjunto 2 · teko porã",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo documentado no verbete teko porã. A forma gueko permanece sem análise completa."
+        }
+      ],
+      "note": "Exemplo documentado no verbete teko porã. A forma gueko permanece sem análise completa."
+    },
+    {
+      "id": "gn-022",
+      "type": "phrase",
+      "guarani": "Teko vai pejapove eme joupe.",
+      "portuguese": "Não façam mais uma vida incorreta uns aos outros.",
+      "situation": "Conjunto 2 · negação e convivência",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "a-conferir",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo documentado no verbete teko vai. A tradução literal e o sentido contextual não coincidem perfeitamente; mantido como a conferir na tradução."
+        }
+      ],
+      "note": "Exemplo documentado no verbete teko vai. A tradução literal e o sentido contextual não coincidem perfeitamente; mantido como a conferir na tradução."
+    },
+    {
+      "id": "gn-023",
+      "type": "phrase",
+      "guarani": "Ndee reo ta ramo aa ta avei.",
+      "portuguese": "Já que você está para ir, eu também estou indo.",
+      "situation": "Conjunto 2 · fala e aspecto",
+      "verification": {
+        "phrase": "conferida",
+        "translation": "conferida",
+        "parts": "a-conferir"
+      },
+      "parts": [],
+      "sources": [
+        {
+          "label": "Robert A. Dooley, Léxico Guarani, dialeto Mbyá (2016)",
+          "url": "https://archive.org/stream/lexico-guarani-guarani-portugues-08-2016/LexicoGuarani_Guarani_Portugues_08_2016_djvu.txt",
+          "note": "Exemplo documentado para o uso aditivo de avei e da construção com ramo. A segmentação das partículas ainda não foi incorporada ao cartão."
+        }
+      ],
+      "note": "Exemplo documentado para o uso aditivo de avei e da construção com ramo. A segmentação das partículas ainda não foi incorporada ao cartão."
+    }
+  ]
+}
