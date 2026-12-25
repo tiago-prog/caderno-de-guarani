@@ -5,15 +5,15 @@
 Aplicação web mobile-first local, sem backend e sem serviços externos.
 
 ```text
-phrases.json
+phrases.json + readerStore
     ↓
 domínio puro de revisão e sessão
     ↓
 React UI
     ↓
-localStorage
+localStorage (conteúdo, progresso e textos do leitor)
     ↓
-backup JSON
+backup JSON (inclui textos do leitor)
 ```
 
 As regras de SRS não conhecem React, localStorage ou arquivos. Datas são representadas como `YYYY-MM-DD` para manter o comportamento previsível no celular.
@@ -25,6 +25,7 @@ As regras de SRS não conhecem React, localStorage ou arquivos. Datas são repre
 - `src/storage`: persistência no dispositivo.
 - `src/components`: shell, cartões, navegação e elementos reutilizáveis.
 - `src/screens`: Hoje, Revisão, Frases e Backup.
+- `src/storage/readerStore.ts`: textos locais do leitor e textos iniciais graduados.
 - `src/tests`: testes do domínio.
 
 ## Design
@@ -54,6 +55,8 @@ A linguagem visual do Caderno de Guarani reutiliza o caráter editorial e artesa
 ### Layout
 
 No desktop, navegação lateral estreita e conteúdo editorial amplo. No celular, a navegação lateral desaparece e vira uma barra inferior fixa. A tela de revisão concentra atenção em um único cartão.
+
+O Leitor usa três zonas: biblioteca de textos, área central de leitura/edição e vocabulário contextual. Em telas menores, a biblioteca e o vocabulário viram faixas roláveis para preservar a leitura como foco principal.
 
 ### Elementos de assinatura
 

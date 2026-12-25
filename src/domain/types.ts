@@ -91,4 +91,5 @@ export type BackupFile = {
   language: "gn";
   content: ContentFile;
   appState: AppState;
+  readerDocuments?: import("../storage/readerStore").ReaderDocument[];
 };

@@ -180,10 +180,13 @@ function App() {
           <BackupScreen
             content={content}
             appState={appState}
-            onRestore={(nextContent, nextState) => {
+            readerDocuments={readerDocuments}
+            onRestore={(nextContent, nextState, nextReaderDocuments) => {
               setContent(nextContent);
               const saved = saveApp(nextContent, nextState);
               setAppState(saved);
+              setReaderDocuments(nextReaderDocuments);
+              saveReaderDocuments(nextReaderDocuments);
               setSession(null);
               setNotice("Backup restaurado no dispositivo.");
             }}
@@ -330,8 +333,18 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
   const current = documents.find(document => document.id === selectedId) ?? null;
   const tokens = current ? readerTokens(current.text) : [];
   const uniqueTokens = Array.from(new Set(tokens.filter(token => /\p{L}/u.test(token)).map(normalizeReaderToken))).filter(Boolean);
-  const selectedEntry = vocabulary.find(item => normalizeReaderToken(item.guarani) === selectedToken);
-  const knownEntries = uniqueTokens.map(token => ({ token, entry: vocabulary.find(item => normalizeReaderToken(item.guarani) === token) })).filter(item => item.entry || item.token === selectedToken);
+  function matchForToken(token: string) {
+    const exact = vocabulary.find(item => normalizeReaderToken(item.guarani) === token);
+    if (exact || token.length < 2) return exact ? { entry: exact, related: false } : undefined;
+    const related = vocabulary.find(item => {
+      const form = normalizeReaderToken(item.guarani);
+      return form.includes(" ") && form.split(/\s+/).includes(token);
+    });
+    return related ? { entry: related, related: true } : undefined;
+  }
+  const selectedMatch = matchForToken(selectedToken);
+  const selectedEntry = selectedMatch?.entry;
+  const knownEntries = uniqueTokens.map(token => ({ token, match: matchForToken(token) })).filter(item => item.match || item.token === selectedToken);
 
   function createDocument() {
     const document: ReaderDocument = { id: `reader-${Date.now()}`, title: "Novo texto", text: "", updatedAt: new Date().toISOString() };
@@ -400,19 +413,19 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
       </section>
       <aside className="reader-vocabulary editorial-card">
         <p className="card-kicker">VOCABULÁRIO DO TEXTO</p><h2>{knownEntries.length}</h2><p className="muted-copy">Palavras que já têm uma entrada no caderno aparecem com sentido.</p>
-        <div className="vocabulary-list">{knownEntries.length ? knownEntries.map(({ token, entry }) => <button key={token} className={`vocabulary-item ${token === selectedToken ? "active" : ""}`} onClick={() => setSelectedToken(token)}><strong>{token}</strong><span>{entry?.portuguese ?? "a conferir"}</span></button>) : <p className="muted-copy">Toque em uma palavra ou adicione o texto ao caderno para começar.</p>}</div>
-        {selectedToken && <div className="vocabulary-detail"><span className="card-kicker">PALAVRA SELECIONADA</span><strong>{selectedToken}</strong><p>{selectedEntry?.portuguese ?? "Ainda não há sentido registrado para esta forma."}</p><button className="button-quiet" onClick={addSelectedToNotebook}>Guardar no caderno</button></div>}
+        <div className="vocabulary-list">{knownEntries.length ? knownEntries.map(({ token, match }) => <button key={token} className={`vocabulary-item ${token === selectedToken ? "active" : ""}`} onClick={() => setSelectedToken(token)}><strong>{token}</strong><span>{match?.related ? `expressão: ${match.entry.portuguese}` : match?.entry.portuguese ?? "a conferir"}</span></button>) : <p className="muted-copy">Toque em uma palavra ou adicione o texto ao caderno para começar.</p>}</div>
+        {selectedToken && <div className="vocabulary-detail"><span className="card-kicker">PALAVRA SELECIONADA</span><strong>{selectedToken}</strong><p>{selectedMatch?.related ? `Aparece em uma expressão: ${selectedEntry?.portuguese}` : selectedEntry?.portuguese ?? "Ainda não há sentido registrado para esta forma."}</p><button className="button-quiet" onClick={addSelectedToNotebook}>Guardar no caderno</button></div>}
       </aside>
     </div>
   </div>;
 }
 
-function BackupScreen({ content, appState, onRestore }: { content: ContentFile; appState: AppState; onRestore: (content: ContentFile, state: AppState) => void }) {
+function BackupScreen({ content, appState, readerDocuments, onRestore }: { content: ContentFile; appState: AppState; readerDocuments: ReaderDocument[]; onRestore: (content: ContentFile, state: AppState, readerDocuments: ReaderDocument[]) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ content: ContentFile; state: AppState } | null>(null);
+  const [pending, setPending] = useState<{ content: ContentFile; state: AppState; readerDocuments: ReaderDocument[] } | null>(null);
   function exportBackup() {
-    const backup = createBackup(content, appState);
+    const backup = createBackup(content, appState, readerDocuments);
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -425,12 +438,12 @@ function BackupScreen({ content, appState, onRestore }: { content: ContentFile; 
     setError(null);
     try {
       const value = parseBackup(JSON.parse(await file.text()));
-      setPending({ content: value.content, state: value.appState });
+      setPending({ content: value.content, state: value.appState, readerDocuments: value.readerDocuments ?? readerDocuments });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível ler este backup.");
     }
   }
-  return <div className="page-wrap"><PageHeader eyebrow="DADOS NO DISPOSITIVO" title="Backup" description="Leve suas frases, palavras pessoais e progresso com você. Nenhum dado precisa sair deste aparelho." /><section className="backup-grid"><article className="editorial-card backup-card"><p className="card-kicker">EXPORTAR</p><h2>Guardar uma cópia</h2><p className="muted-copy">Inclui o conteúdo local, as adições pessoais, o progresso, as anotações e as configurações da sessão.</p><button className="button-seal" onClick={exportBackup}>Baixar backup <span>↓</span></button></article><article className="editorial-card backup-card"><p className="card-kicker">RESTAURAR</p><h2>Trazer um backup</h2><p className="muted-copy">O arquivo será validado antes de qualquer alteração. Seus dados atuais só serão substituídos depois da confirmação.</p><input ref={inputRef} type="file" accept="application/json,.json" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void readFile(file); event.currentTarget.value = ""; }} /><button className="button-quiet" onClick={() => inputRef.current?.click()}>Escolher arquivo <span>→</span></button>{error && <p className="error-copy" role="alert">{error}</p>}</article></section>{pending && <div className="modal-backdrop"><div className="choice-modal" role="dialog" aria-modal="true"><button className="modal-close" onClick={() => setPending(null)} aria-label="Fechar">×</button><p className="card-kicker">BACKUP VALIDADO</p><h2>Restaurar este arquivo?</h2><p>{pending.content.phrases.length + pending.content.words.length} itens e o progresso salvo em {new Date(pending.state.savedAt).toLocaleDateString("pt-BR")} serão colocados neste dispositivo.</p><div className="modal-actions"><button className="button-quiet" onClick={() => setPending(null)}>Cancelar</button><button className="button-seal" onClick={() => { onRestore(pending.content, pending.state); setPending(null); }}>Restaurar</button></div></div></div>}</div>;
+  return <div className="page-wrap"><PageHeader eyebrow="DADOS NO DISPOSITIVO" title="Backup" description="Leve suas frases, textos do leitor e progresso com você. Nenhum dado precisa sair deste aparelho." /><section className="backup-grid"><article className="editorial-card backup-card"><p className="card-kicker">EXPORTAR</p><h2>Guardar uma cópia</h2><p className="muted-copy">Inclui conteúdo local, palavras pessoais, textos do leitor, progresso e anotações.</p><button className="button-seal" onClick={exportBackup}>Baixar backup <span>↓</span></button></article><article className="editorial-card backup-card"><p className="card-kicker">RESTAURAR</p><h2>Trazer um backup</h2><p className="muted-copy">O arquivo será validado antes de qualquer alteração. Seus dados atuais só serão substituídos depois da confirmação.</p><input ref={inputRef} type="file" accept="application/json,.json" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void readFile(file); event.currentTarget.value = ""; }} /><button className="button-quiet" onClick={() => inputRef.current?.click()}>Escolher arquivo <span>→</span></button>{error && <p className="error-copy" role="alert">{error}</p>}</article></section>{pending && <div className="modal-backdrop"><div className="choice-modal" role="dialog" aria-modal="true"><button className="modal-close" onClick={() => setPending(null)} aria-label="Fechar">×</button><p className="card-kicker">BACKUP VALIDADO</p><h2>Restaurar este arquivo?</h2><p>{pending.content.phrases.length + pending.content.words.length} itens, {pending.readerDocuments?.length ?? 0} textos do leitor e o progresso salvo em {new Date(pending.state.savedAt).toLocaleDateString("pt-BR")} serão colocados neste dispositivo.</p><div className="modal-actions"><button className="button-quiet" onClick={() => setPending(null)}>Cancelar</button><button className="button-seal" onClick={() => { onRestore(pending.content, pending.state, pending.readerDocuments ?? []); setPending(null); }}>Restaurar</button></div></div></div>}</div>;
 }
 
 function VerificationBadge({ state, label }: { state: "a-conferir" | "conferida"; label: string }) {

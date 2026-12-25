@@ -1,6 +1,7 @@
 import type { BackupFile, ContentFile, AppState } from "./types";
+import type { ReaderDocument } from "../storage/readerStore";
 
-export function createBackup(content: ContentFile, appState: AppState): BackupFile {
+export function createBackup(content: ContentFile, appState: AppState, readerDocuments: ReaderDocument[] = []): BackupFile {
   return {
     format: "caderno-guarani-backup",
     formatVersion: 1,
@@ -8,6 +9,7 @@ export function createBackup(content: ContentFile, appState: AppState): BackupFi
     language: "gn",
     content,
     appState,
+    readerDocuments,
   };
 }
 
@@ -23,6 +25,9 @@ export function parseBackup(value: unknown): BackupFile {
   if (!Array.isArray(candidate.content.phrases) || !Array.isArray(candidate.content.words ?? [])) throw new Error("O conteúdo do backup é inválido.");
   if (typeof candidate.appState.progress !== "object" || candidate.appState.progress === null) {
     throw new Error("O progresso do backup é inválido.");
+  }
+  if (candidate.readerDocuments !== undefined && !Array.isArray(candidate.readerDocuments)) {
+    throw new Error("Os textos do leitor no backup são inválidos.");
   }
   return candidate as BackupFile;
 }

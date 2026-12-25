@@ -19,7 +19,7 @@ Aplicativo mobile-first local para estudar frases de Guarani para Português. A 
 - A frase, a tradução e as partes possuem estados de conferência separados.
 - Todas as frases iniciais sem fonte validada começam como `a conferir`.
 - O progresso é salvo no dispositivo.
-- O backup é exportável, validado e pede confirmação antes de substituir os dados.
+- O backup é exportável, validado e pede confirmação antes de substituir os dados; inclui conteúdo, progresso, palavras pessoais e textos do leitor.
 - O usuário pode adicionar uma palavra ou expressão pessoal com apenas a forma em Guarani e o sentido em Português.
 - Adições pessoais começam como `a conferir`, entram no mesmo SRS quando incluídas e permanecem separadas do conteúdo oficial.
 
@@ -28,11 +28,14 @@ Aplicativo mobile-first local para estudar frases de Guarani para Português. A 
 - **Hoje:** revisões, cartões novos, progresso e início da sessão.
 - **Revisão:** cartão, revelação da tradução e respostas.
 - **Frases:** lista de frases e adições pessoais, busca, situação e estado de conferência.
+- **Leitor:** textos locais graduados ou adicionados pelo usuário, modo leitura/edição, seleção de palavras e vocabulário conhecido contextual.
 - **Backup:** exportação e restauração.
 
 ## Fora do escopo
 
-Servidor, login, banco remoto, IA, dicionário, leitor de textos, compartilhamento, edição de frases dentro do app, métricas detalhadas, catálogo independente de palavras, áudio integrado e sincronização entre dispositivos.
+Servidor, login, banco remoto, IA, dicionário automático, compartilhamento, edição de frases oficiais dentro do app, métricas detalhadas, catálogo independente de palavras, áudio integrado e sincronização entre dispositivos.
+
+O leitor é local e deliberadamente limitado: não promete tradução automática. Quando uma palavra não existe no conteúdo local, ela pode ser selecionada e adicionada manualmente como item pessoal.
 
 ## Conteúdo
 
