@@ -56,11 +56,11 @@ A linguagem visual do Caderno de Guarani reutiliza o caráter editorial e artesa
 
 No desktop, navegação lateral estreita e conteúdo editorial amplo. No celular, a navegação lateral desaparece e vira uma barra inferior fixa. A tela de revisão concentra atenção em um único cartão.
 
-O Leitor usa três zonas: biblioteca de textos, área central de leitura/edição e vocabulário contextual. Em telas menores, a biblioteca e o vocabulário viram faixas roláveis para preservar a leitura como foco principal.
+O Leitor usa três zonas: biblioteca de textos, área central de leitura/edição e vocabulário contextual informativo. Em telas menores, a biblioteca e o vocabulário viram faixas roláveis para preservar a leitura como foco principal. A leitura é o estado padrão; a edição é uma ação explícita. Palavras são selecionadas no texto, e o painel contextual não funciona como uma segunda navegação.
 
 ### Elementos de assinatura
 
-- Pequeno selo quadrado com `瓜` como marca provisória do caderno Guarani.
+- Marca tipográfica neutra, sem caracteres associados a outro idioma.
 - Linhas finas, bordas sem excesso de arredondamento e sombras discretas.
 - Rótulos monoespaçados em caixa alta para estados e contagens.
 

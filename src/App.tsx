@@ -61,6 +61,10 @@ function App() {
   const newRemaining = Math.max(0, NEW_DAILY_LIMIT - appState.usage.newCardsStarted);
 
   useEffect(() => {
+    if (route === "review" && !session && !pendingChoice) requestSession();
+  }, [route]);
+
+  useEffect(() => {
     const nextProgress = ensureProgress(studyItems, appState.progress);
     if (Object.keys(nextProgress).length !== Object.keys(appState.progress).length) {
       commit({ ...appState, progress: nextProgress });
@@ -150,15 +154,10 @@ function App() {
         {route === "today" && (
           <TodayScreen
             phrases={studyItems}
-            progress={progress}
             dueCount={dueCount}
             newCount={newCount}
             newRemaining={newRemaining}
             requestSession={requestSession}
-            pendingChoice={pendingChoice}
-            closeChoice={() => setPendingChoice(false)}
-            startLimited={() => startSession(15)}
-            startAll={() => startSession()}
           />
         )}
         {route === "review" && currentPhrase && session && (
@@ -171,9 +170,7 @@ function App() {
             onExit={resetSession}
           />
         )}
-        {route === "review" && (!currentPhrase || !session) && (
-          <ReviewLobby dueCount={dueCount} newCount={newCount} canStart={dueCount > 0 || (newCount > 0 && newRemaining > 0)} onStart={requestSession} />
-        )}
+        {route === "review" && !session && <ReviewEmpty canStart={dueCount > 0 || (newCount > 0 && newRemaining > 0)} /> }
         {route === "phrases" && <PhrasesScreen phrases={content.phrases} words={content.words} onAddWord={addPersonalWord} />}
         {route === "reader" && <ReaderScreen documents={readerDocuments} vocabulary={studyItems} onChange={updateReaderDocuments} onAddWord={addPersonalWord} />}
         {route === "backup" && (
@@ -194,6 +191,7 @@ function App() {
         )}
       </main>
       <MobileNav route={route} dueCount={dueCount} />
+      {pendingChoice && <SessionChoiceModal dueCount={dueCount} onClose={() => setPendingChoice(false)} onStartLimited={() => startSession(15)} onStartAll={() => startSession()} />}
       {notice && <div className="toast" role="status">{notice}</div>}
     </div>
   );
@@ -202,7 +200,7 @@ function App() {
 function Brand() {
   return (
     <div className="brand-wordmark">
-      <span className="brand-seal">瓜</span>
+      <span className="brand-mark" aria-hidden="true">•</span>
       <span><strong>Caderno</strong><small>DE GUARANI</small></span>
     </div>
   );
@@ -210,22 +208,22 @@ function Brand() {
 
 function navItems(dueCount: number) {
   return [
-    { route: "today" as Route, label: "Hoje", glyph: "今", count: dueCount },
-    { route: "review" as Route, label: "Revisão", glyph: "學", count: 0 },
-    { route: "phrases" as Route, label: "Frases", glyph: "文", count: 0 },
-    { route: "reader" as Route, label: "Leitor", glyph: "▤", count: 0 },
-    { route: "backup" as Route, label: "Backup", glyph: "↗", count: 0 },
+    { route: "today" as Route, label: "Hoje", count: dueCount },
+    { route: "review" as Route, label: "Revisão", count: 0 },
+    { route: "phrases" as Route, label: "Frases", count: 0 },
+    { route: "reader" as Route, label: "Leitor", count: 0 },
+    { route: "backup" as Route, label: "Backup", count: 0 },
   ];
 }
 
 function Sidebar({ route, dueCount }: { route: Route; dueCount: number }) {
   return (
     <aside className="learning-sidebar">
-      <button className="brand-button" onClick={() => navigate("today")} aria-label="Ir para Hoje"><Brand /></button>
+      <Brand />
       <nav className="side-nav" aria-label="Navegação principal">
         {navItems(dueCount).map(item => (
           <button key={item.route} className={`side-nav-item ${route === item.route ? "active" : ""}`} onClick={() => navigate(item.route)}>
-            <span className="nav-glyph">{item.glyph}</span><span>{item.label}</span>{item.count > 0 && <b>{item.count}</b>}
+            <span>{item.label}</span>{item.count > 0 && <b>{item.count}</b>}
           </button>
         ))}
       </nav>
@@ -242,7 +240,7 @@ function MobileTopbar({ route }: { route: Route }) {
 function MobileNav({ route, dueCount }: { route: Route; dueCount: number }) {
   return <nav className="mobile-nav" aria-label="Navegação móvel">
     {navItems(dueCount).map(item => <button key={item.route} className={route === item.route ? "active" : ""} onClick={() => navigate(item.route)}>
-      <span className="mobile-nav-glyph">{item.glyph}</span><span>{item.label}</span>{item.count > 0 && <b>{item.count}</b>}
+      <span>{item.label}</span>{item.count > 0 && <b>{item.count}</b>}
     </button>)}
   </nav>;
 }
@@ -252,44 +250,37 @@ function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; 
 }
 
 function TodayScreen({
-  phrases, progress, dueCount, newCount, newRemaining, requestSession, pendingChoice, closeChoice, startLimited, startAll,
+  phrases, dueCount, newCount, newRemaining, requestSession,
 }: {
   phrases: Phrase[];
-  progress: Record<string, CardProgress>;
   dueCount: number;
   newCount: number;
   newRemaining: number;
   requestSession: () => void;
-  pendingChoice: boolean;
-  closeChoice: () => void;
-  startLimited: () => void;
-  startAll: () => void;
 }) {
   const canStudy = dueCount > 0 || (newCount > 0 && newRemaining > 0);
-  const nextPhrase = phrases.find(phrase => isDue(progress[phrase.id], todayKey()));
   return <div className="page-wrap">
     <PageHeader eyebrow="CADERNO LOCAL · ESTUDO DE HOJE" title="Hoje" description="Uma frase por vez. Tente lembrar o sentido antes de revelar a resposta." action={<button className="button-seal" onClick={requestSession} disabled={!canStudy}>Começar sessão <span>→</span></button>} />
     <section className="dashboard-grid today-grid">
-      <article className="editorial-card review-card"><p className="card-kicker">PARA REVISAR</p><strong>{dueCount}</strong><p>{dueCount === 1 ? "frase espera sua lembrança" : "frases esperam sua lembrança"}</p><button className="text-link light" onClick={requestSession} disabled={!canStudy}>Abrir revisão <span>→</span></button></article>
+      <article className="editorial-card review-card"><p className="card-kicker">PARA REVISAR</p><strong>{dueCount}</strong><p>{dueCount === 1 ? "frase espera sua lembrança" : "frases esperam sua lembrança"}</p></article>
       <article className="editorial-card stat-card"><p className="card-kicker">NOVAS HOJE</p><strong>{Math.min(newCount, newRemaining)}</strong><p>{newRemaining === 0 ? "limite diário alcançado" : "até 5 frases podem entrar"}</p><div className="stat-rule"><span style={{ width: `${Math.min(100, ((NEW_DAILY_LIMIT - newRemaining) / NEW_DAILY_LIMIT) * 100)}%` }} /></div><small>{NEW_DAILY_LIMIT - newRemaining}/{NEW_DAILY_LIMIT} iniciadas hoje</small></article>
-      <article className="editorial-card stat-card"><p className="card-kicker">NO CADERNO</p><strong>{phrases.length}</strong><p>itens locais cadastrados</p><button className="text-link" onClick={() => navigate("phrases")}>Ver conteúdo <span>→</span></button></article>
+      <article className="editorial-card stat-card"><p className="card-kicker">NO CADERNO</p><strong>{phrases.length}</strong><p>itens locais cadastrados</p></article>
     </section>
-    <section className="content-section today-lower">
-      <article className="editorial-card reading-card"><div className="section-title"><div><p className="card-kicker">PRÓXIMO ITEM</p><h2>{nextPhrase ? "Continue de onde parou" : "O caderno está em dia"}</h2></div><span className="status-dot" /></div>{nextPhrase ? <><p className="guarani-preview">{nextPhrase.guarani}</p><p className="muted-copy">A tradução aparece somente dentro da revisão.</p><div className="verification-line"><VerificationBadge state={nextPhrase.verification.phrase} label="frase" /><VerificationBadge state={nextPhrase.verification.translation} label="sentido" /></div></> : <p className="muted-copy empty-copy">Quando um item vencer, ele aparecerá aqui. Por enquanto, você pode conhecer o conteúdo do caderno.</p>}</article>
-      <article className="editorial-card study-note"><p className="card-kicker">COMO ESTUDAR</p><h2>Primeiro tente. Depois confira.</h2><p className="muted-copy">Veja o Guarani, fale em voz alta se quiser e tente lembrar o sentido. Só então revele a tradução e escolha o resultado.</p><div className="study-steps"><span><b>01</b> lembrar</span><span><b>02</b> revelar</span><span><b>03</b> registrar</span></div></article>
-    </section>
-    {pendingChoice && <div className="modal-backdrop" role="presentation"><div className="choice-modal" role="dialog" aria-modal="true" aria-labelledby="session-choice-title"><button className="modal-close" onClick={closeChoice} aria-label="Fechar">×</button><p className="card-kicker">MUITOS ATRASADOS</p><h2 id="session-choice-title">Vamos por partes?</h2><p>Há {dueCount} frases pendentes. Você pode fazer uma sessão curta agora ou revisar tudo de uma vez.</p><div className="modal-actions"><button className="button-quiet" onClick={startLimited}>Fazer 15</button><button className="button-seal" onClick={startAll}>Revisar tudo</button></div></div></div>}
   </div>;
 }
 
-function ReviewLobby({ dueCount, newCount, canStart, onStart }: { dueCount: number; newCount: number; canStart: boolean; onStart: () => void }) {
-  return <div className="page-wrap review-page"><PageHeader eyebrow="REVISÃO · SESSÃO" title="Revisar" description="Os cartões vencidos vêm primeiro. Frases novas entram depois, até o limite do dia." /><section className="review-lobby"><div className="review-lobby-stats"><article><p className="card-kicker">VENCIDAS</p><strong>{dueCount}</strong><p>aguardando revisão</p></article><article><p className="card-kicker">NOVAS</p><strong>{Math.min(newCount, NEW_DAILY_LIMIT)}</strong><p>disponíveis hoje</p></article><article><p className="card-kicker">RITMO</p><strong>5</strong><p>novas por dia</p></article></div><div className="review-choice"><p className="card-kicker">PRÓXIMO PASSO</p><h2>Uma frase por vez.</h2><p>Não há pressão para acertar tudo. O importante é tentar lembrar antes de olhar a resposta.</p><button className="button-seal" onClick={onStart} disabled={!canStart}>Começar sessão <span>→</span></button></div></section></div>;
+function ReviewEmpty({ canStart }: { canStart: boolean }) {
+  return <div className="page-wrap review-page"><PageHeader eyebrow="REVISÃO" title="Revisão" description={canStart ? "A sessão vai começar." : "Não há cartões disponíveis agora."} /><div className="empty-note">{canStart ? "Preparando seus cartões..." : "Quando houver cartões vencidos ou novos, eles aparecerão aqui."}</div></div>;
+}
+
+function SessionChoiceModal({ dueCount, onClose, onStartLimited, onStartAll }: { dueCount: number; onClose: () => void; onStartLimited: () => void; onStartAll: () => void }) {
+  return <div className="modal-backdrop" role="presentation"><div className="choice-modal" role="dialog" aria-modal="true" aria-labelledby="session-choice-title"><p className="card-kicker">MUITOS ATRASADOS</p><h2 id="session-choice-title">Vamos por partes?</h2><p>Há {dueCount} frases pendentes. Você pode fazer uma sessão curta agora ou revisar tudo de uma vez.</p><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={onStartLimited}>Fazer 15</button><button className="button-seal" onClick={onStartAll}>Revisar tudo</button></div></div></div>;
 }
 
 function ReviewScreen({ phrase, session, showAnswer, onReveal, onAnswer, onExit }: { phrase: Phrase; session: StudySession; showAnswer: boolean; onReveal: () => void; onAnswer: (answer: "remembered" | "forgotten") => void; onExit: () => void }) {
   const total = session.completed.length + session.queue.length;
   const progress = total ? Math.round((session.completed.length / total) * 100) : 0;
-  return <div className="page-wrap review-page"><div className="review-topline"><button className="text-link" onClick={onExit}>← Hoje</button><span>{session.queue.length + session.completed.length} cartões na sessão</span></div><div className="review-progress"><span>{session.completed.length + 1}/{total}</span><i><b style={{ width: `${progress}%` }} /></i><small>{session.queue[0]?.kind === "new" ? "nova" : session.queue[0]?.kind === "retry" ? "de novo" : "revisão"}</small></div><section className={`flashcard ${showAnswer ? "flipped" : ""}`} aria-live="polite"><p className="card-kicker">{showAnswer ? "SENTIDO EM PORTUGUÊS" : "TENTE LEMBRAR"}</p>{showAnswer ? <><strong className="answer-text">{phrase.portuguese}</strong>{phrase.parts.length > 0 && <div className="parts-list">{phrase.parts.map(part => <span key={`${part.surface}-${part.meaning}`}>{part.surface}{part.meaning ? ` · ${part.meaning}` : ""}</span>)}</div>}<VerificationLine phrase={phrase} /></> : <><strong className="phrase-text">{phrase.guarani}</strong><button className="button-quiet reveal-button" onClick={onReveal}>Mostrar resposta</button><small>fale em voz alta se quiser</small></>}</section>{showAnswer ? <div className="rating-row"><button className="rating-forgot" onClick={() => onAnswer("forgotten")}><span>Travei</span><small>volta para o fim</small></button><button className="rating-remembered" onClick={() => onAnswer("remembered")}><span>Lembrei</span><small>agendar próxima</small></button></div> : <p className="review-hint">A resposta só aparece depois da sua tentativa.</p>}</div>;
+  return <div className="page-wrap review-page"><div className="review-topline"><button className="text-link" onClick={onExit}>Sair da sessão</button><span>{session.queue.length + session.completed.length} cartões na sessão</span></div><div className="review-progress"><span>{session.completed.length + 1}/{total}</span><i><b style={{ width: `${progress}%` }} /></i><small>{session.queue[0]?.kind === "new" ? "nova" : session.queue[0]?.kind === "retry" ? "de novo" : "revisão"}</small></div><section className={`flashcard ${showAnswer ? "flipped" : ""}`} aria-live="polite"><p className="card-kicker">{showAnswer ? "SENTIDO EM PORTUGUÊS" : "TENTE LEMBRAR"}</p>{showAnswer ? <><strong className="answer-text">{phrase.portuguese}</strong>{phrase.parts.length > 0 && <div className="parts-list">{phrase.parts.map(part => <span key={`${part.surface}-${part.meaning}`}>{part.surface}{part.meaning ? ` · ${part.meaning}` : ""}</span>)}</div>}<VerificationLine phrase={phrase} /></> : <><strong className="phrase-text">{phrase.guarani}</strong><button className="button-quiet reveal-button" onClick={onReveal}>Mostrar resposta</button><small>fale em voz alta se quiser</small></>}</section>{showAnswer ? <div className="rating-row"><button className="rating-forgot" onClick={() => onAnswer("forgotten")}><span>Travei</span><small>volta para o fim</small></button><button className="rating-remembered" onClick={() => onAnswer("remembered")}><span>Lembrei</span><small>agendar próxima</small></button></div> : <p className="review-hint">A resposta só aparece depois da sua tentativa.</p>}</div>;
 }
 
 function PhrasesScreen({ phrases, words, onAddWord }: { phrases: Phrase[]; words: PersonalWord[]; onAddWord: (word: PersonalWord) => void }) {
@@ -302,7 +293,7 @@ function PhrasesScreen({ phrases, words, onAddWord }: { phrases: Phrase[]; words
     return matchesSearch && (situation === "todas" || phrase.situation === situation);
   });
   const filteredWords = words.filter(word => `${word.guarani} ${word.portuguese}`.toLowerCase().includes(search.toLowerCase()));
-  return <div className="page-wrap"><PageHeader eyebrow="CONTEÚDO LOCAL" title="Frases" description="Frases guiadas para começar e palavras pessoais para quem quer guardar mais." action={<button className="button-seal" onClick={() => setShowAdd(true)}>Adicionar palavra <span>＋</span></button>} /><div className="toolbar"><label className="search-field"><span>⌕</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar frase ou palavra" /></label><select value={situation} onChange={event => setSituation(event.target.value)} aria-label="Filtrar situação">{situations.map(item => <option key={item} value={item}>{item === "todas" ? "Todas as situações" : item}</option>)}</select><span className="toolbar-count">{filtered.length + filteredWords.length} itens</span></div><div className="phrase-list">{filtered.map(phrase => <article className="phrase-row" key={phrase.id}><div className="phrase-main"><span className="phrase-id">{phrase.id} · FRASE GUIADA</span><strong>{phrase.guarani}</strong><p>{phrase.portuguese}</p></div><span className="situation-tag">{phrase.situation}</span><div className="verification-stack"><VerificationBadge state={phrase.verification.phrase} label="frase" /><VerificationBadge state={phrase.verification.translation} label="tradução" /><VerificationBadge state={phrase.verification.parts === "conferidas" ? "conferida" : "a-conferir"} label="partes" /></div></article>)}{filteredWords.map(word => <article className="phrase-row personal-row" key={word.id}><div className="phrase-main"><span className="phrase-id">{word.id} · PALAVRA PESSOAL</span><strong>{word.guarani}</strong><p>{word.portuguese}</p></div><span className="situation-tag">pessoal</span><div className="verification-stack"><VerificationBadge state={word.verification.translation} label="sentido" /><span className="verification-badge"><i />adicionada por você</span></div></article>)}{filtered.length === 0 && filteredWords.length === 0 && <div className="empty-note">Nenhum item encontrado.</div>}</div>{showAdd && <AddWordModal onClose={() => setShowAdd(false)} onSave={word => { onAddWord(word); setShowAdd(false); }} />}</div>;
+  return <div className="page-wrap"><PageHeader eyebrow="CONTEÚDO LOCAL" title="Frases" description="Frases guiadas para começar e palavras pessoais para quem quer guardar mais." action={<button className="button-quiet" onClick={() => setShowAdd(true)}>Adicionar anotação pessoal <span>＋</span></button>} /><div className="toolbar"><label className="search-field"><span>⌕</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar frase ou palavra" /></label><select value={situation} onChange={event => setSituation(event.target.value)} aria-label="Filtrar situação">{situations.map(item => <option key={item} value={item}>{item === "todas" ? "Todas as situações" : item}</option>)}</select><span className="toolbar-count">{filtered.length + filteredWords.length} itens</span></div><div className="phrase-list">{filtered.map(phrase => <article className="phrase-row" key={phrase.id}><div className="phrase-main"><span className="phrase-id">{phrase.id} · FRASE GUIADA</span><strong>{phrase.guarani}</strong><p>{phrase.portuguese}</p></div><span className="situation-tag">{phrase.situation}</span><div className="verification-stack"><VerificationBadge state={phrase.verification.phrase} label="frase" /><VerificationBadge state={phrase.verification.translation} label="tradução" /><VerificationBadge state={phrase.verification.parts === "conferidas" ? "conferida" : "a-conferir"} label="partes" /></div></article>)}{filteredWords.map(word => <article className="phrase-row personal-row" key={word.id}><div className="phrase-main"><span className="phrase-id">{word.id} · PALAVRA PESSOAL</span><strong>{word.guarani}</strong><p>{word.portuguese}</p></div><span className="situation-tag">pessoal</span><div className="verification-stack"><VerificationBadge state={word.verification.translation} label="sentido" /><span className="verification-badge"><i />adicionada por você</span></div></article>)}{filtered.length === 0 && filteredWords.length === 0 && <div className="empty-note">Nenhum item encontrado.</div>}</div>{showAdd && <AddWordModal onClose={() => setShowAdd(false)} onSave={word => { onAddWord(word); setShowAdd(false); }} />}</div>;
 }
 
 function AddWordModal({ onClose, onSave }: { onClose: () => void; onSave: (word: PersonalWord) => void }) {
@@ -314,7 +305,7 @@ function AddWordModal({ onClose, onSave }: { onClose: () => void; onSave: (word:
     if (!canSave) return;
     onSave({ id: `personal-${Date.now()}`, type: "word", origin: "pessoal", guarani: guarani.trim(), portuguese: portuguese.trim(), situation: "pessoal", verification: { phrase: "conferida", translation: "a-conferir", parts: "não analisadas" }, parts: [], sources: [], note: note.trim() });
   }
-  return <div className="modal-backdrop"><div className="choice-modal add-word-modal" role="dialog" aria-modal="true" aria-labelledby="add-word-title"><button className="modal-close" onClick={onClose} aria-label="Fechar">×</button><p className="card-kicker">ADIÇÃO PESSOAL</p><h2 id="add-word-title">Guardar uma palavra</h2><p>A palavra entra no seu caderno como <strong>a conferir</strong>. Você pode estudá-la sem alterar a base oficial.</p><label>Guarani<input autoFocus value={guarani} onChange={event => setGuarani(event.target.value)} placeholder="Forma ou expressão" /></label><label>Sentido em Português<input value={portuguese} onChange={event => setPortuguese(event.target.value)} placeholder="O que você acha que significa" /></label><label>Anotação opcional<textarea value={note} onChange={event => setNote(event.target.value)} placeholder="Fonte, contexto ou dúvida" rows={3} /></label><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={save} disabled={!canSave}>Adicionar</button></div></div></div>;
+  return <div className="modal-backdrop"><div className="choice-modal add-word-modal" role="dialog" aria-modal="true" aria-labelledby="add-word-title"><p className="card-kicker">ADIÇÃO PESSOAL</p><h2 id="add-word-title">Guardar uma palavra</h2><p>A palavra entra no seu caderno como <strong>a conferir</strong>. Você pode estudá-la sem alterar a base oficial.</p><label>Guarani<input autoFocus value={guarani} onChange={event => setGuarani(event.target.value)} placeholder="Forma ou expressão" /></label><label>Sentido em Português<input value={portuguese} onChange={event => setPortuguese(event.target.value)} placeholder="O que você acha que significa" /></label><label>Anotação opcional<textarea value={note} onChange={event => setNote(event.target.value)} placeholder="Fonte, contexto ou dúvida" rows={3} /></label><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={save} disabled={!canSave}>Adicionar</button></div></div></div>;
 }
 
 function normalizeReaderToken(value: string) {
@@ -327,8 +318,8 @@ function readerTokens(text: string) {
 
 function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { documents: ReaderDocument[]; vocabulary: Phrase[]; onChange: (documents: ReaderDocument[]) => void; onAddWord: (word: PersonalWord) => void }) {
   const [selectedId, setSelectedId] = useState<string | null>(documents[0]?.id ?? null);
-  const [selectedText, setSelectedText] = useState("");
   const [selectedToken, setSelectedToken] = useState("");
+  const [showAddWord, setShowAddWord] = useState(false);
   const [mode, setMode] = useState<"read" | "edit">("read");
   const current = documents.find(document => document.id === selectedId) ?? null;
   const tokens = current ? readerTokens(current.text) : [];
@@ -350,7 +341,6 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
     const document: ReaderDocument = { id: `reader-${Date.now()}`, title: "Novo texto", text: "", updatedAt: new Date().toISOString() };
     onChange([document, ...documents]);
     setSelectedId(document.id);
-    setSelectedText("");
     setSelectedToken("");
     setMode("edit");
   }
@@ -362,7 +352,6 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
 
   function selectDocument(id: string) {
     setSelectedId(id);
-    setSelectedText("");
     setSelectedToken("");
     setMode("read");
   }
@@ -372,15 +361,12 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
     const remaining = documents.filter(document => document.id !== current.id);
     onChange(remaining);
     setSelectedId(remaining[0]?.id ?? null);
-    setSelectedText("");
     setSelectedToken("");
   }
 
-  function addSelectedToNotebook() {
-    const value = (selectedText || selectedToken).trim();
-    if (!value) return;
-    const portuguese = window.prompt("Qual é o sentido deste trecho em português?");
-    if (!portuguese?.trim()) return;
+  function addSelectedToNotebook(portuguese: string, note: string) {
+    const value = selectedToken.trim();
+    if (!value || !portuguese.trim()) return;
     onAddWord({
       id: `personal-${Date.now()}`,
       type: "word",
@@ -391,13 +377,14 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
       verification: { phrase: "conferida", translation: "a-conferir", parts: "não analisadas" },
       parts: [],
       sources: [],
-      note: `Trecho selecionado no leitor: ${current?.title ?? "texto sem título"}`,
+      note: note.trim() || `Palavra selecionada no leitor: ${current?.title ?? "texto sem título"}`,
     });
-    setSelectedText("");
+    setSelectedToken("");
+    setShowAddWord(false);
   }
 
   return <div className="page-wrap reader-page">
-    <PageHeader eyebrow="LEITURA LOCAL · SEM DIÁRIO ONLINE" title="Leitor" description="Leia com calma, toque nas palavras e veja o vocabulário conhecido ao lado. Textos e seleções ficam no dispositivo." action={<button className="button-seal" onClick={createDocument}>Novo texto <span>＋</span></button>} />
+    <PageHeader eyebrow="LEITURA LOCAL · SEM DIÁRIO ONLINE" title="Leitor" description="Leia com calma e toque em uma palavra para consultar ou adicionar uma anotação pessoal." action={<button className="button-seal" onClick={createDocument}>Novo texto <span>＋</span></button>} />
     <div className="reader-layout">
       <aside className="reader-library editorial-card">
         <div className="section-title"><div><p className="card-kicker">MEUS TEXTOS</p><h2>{documents.length}</h2></div></div>
@@ -405,19 +392,27 @@ function ReaderScreen({ documents, vocabulary, onChange, onAddWord }: { document
         <div className="reader-document-list">{documents.map(document => <button key={document.id} className={`reader-document ${document.id === selectedId ? "active" : ""}`} onClick={() => selectDocument(document.id)}><strong>{document.title || "Sem título"}</strong><small>{document.text.trim() ? `${document.text.trim().split(/\s+/).length} palavras` : "vazio"}</small></button>)}</div>
       </aside>
       <section className="reader-editor editorial-card">
-        {!current ? <div className="reader-empty"><p className="card-kicker">PRIMEIRO TEXTO</p><h2>Comece por um trecho que você ouviu.</h2><p className="muted-copy">O leitor não corrige nem traduz. Ele serve para guardar, reler e selecionar partes para seu caderno pessoal.</p><button className="button-seal" onClick={createDocument}>Criar texto <span>→</span></button></div> : <>
-          <div className="reader-editor-head"><label className="reader-title-label">Título<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} /></label><div className="reader-mode-actions"><button className={mode === "read" ? "button-seal" : "button-quiet"} onClick={() => setMode("read")}>Ler</button><button className={mode === "edit" ? "button-seal" : "button-quiet"} onClick={() => setMode("edit")}>Editar</button><button className="text-link" onClick={deleteCurrent}>Apagar</button></div></div>
-          {mode === "edit" ? <textarea className="reader-textarea" value={current.text} onChange={event => updateCurrent({ text: event.target.value })} placeholder="Cole aqui uma frase, transcrição ou trecho de estudo..." /> : <div className="reader-reading-surface" aria-label="Texto para leitura">{tokens.length ? tokens.map((token, index) => /\p{L}/u.test(token) ? <button key={`${token}-${index}`} className={`reader-token ${normalizeReaderToken(token) === selectedToken ? "selected" : ""}`} onClick={() => { setSelectedToken(normalizeReaderToken(token)); setSelectedText(""); }}>{token}</button> : <span key={`${token}-${index}`}>{token}</span>) : <span className="reader-placeholder">O texto aparecerá aqui depois que você colar um trecho no modo Editar.</span>}</div>}
-          <div className="reader-tools"><span>{selectedText || selectedToken ? `Selecionado: ${selectedText || selectedToken}` : "Toque em uma palavra para consultar"}</span><button className="button-quiet" onClick={addSelectedToNotebook} disabled={!selectedText.trim() && !selectedToken}>Guardar seleção no caderno</button></div>
+        {!current ? <div className="reader-empty"><p className="card-kicker">PRIMEIRO TEXTO</p><h2>Comece por um trecho que você ouviu.</h2><p className="muted-copy">O leitor não corrige nem traduz. Ele serve para guardar, reler e adicionar palavras pessoais.</p><button className="button-seal" onClick={createDocument}>Criar texto <span>→</span></button></div> : <>
+          <div className="reader-editor-head"><label className="reader-title-label">Título<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} /></label><div className="reader-mode-actions">{mode === "edit" ? <button className="button-seal" onClick={() => setMode("read")}>Concluir edição</button> : <button className="button-quiet" onClick={() => setMode("edit")}>Editar texto</button>}<button className="text-link" onClick={deleteCurrent}>Apagar</button></div></div>
+          {mode === "edit" ? <textarea className="reader-textarea" value={current.text} onChange={event => updateCurrent({ text: event.target.value })} placeholder="Cole aqui uma frase, transcrição ou trecho de estudo..." /> : <div className="reader-reading-surface" aria-label="Texto para leitura">{tokens.length ? tokens.map((token, index) => /\p{L}/u.test(token) ? <button key={`${token}-${index}`} className={`reader-token ${normalizeReaderToken(token) === selectedToken ? "selected" : ""}`} onClick={() => setSelectedToken(normalizeReaderToken(token))}>{token}</button> : <span key={`${token}-${index}`}>{token}</span>) : <span className="reader-placeholder">O texto aparecerá aqui depois que você colar um trecho no modo Editar.</span>}</div>}
+          <div className="reader-tools"><span>{selectedToken ? `Palavra selecionada: ${selectedToken}` : "Toque em uma palavra para consultar"}</span></div>
         </>}
       </section>
       <aside className="reader-vocabulary editorial-card">
         <p className="card-kicker">VOCABULÁRIO DO TEXTO</p><h2>{knownEntries.length}</h2><p className="muted-copy">Palavras que já têm uma entrada no caderno aparecem com sentido.</p>
-        <div className="vocabulary-list">{knownEntries.length ? knownEntries.map(({ token, match }) => <button key={token} className={`vocabulary-item ${token === selectedToken ? "active" : ""}`} onClick={() => setSelectedToken(token)}><strong>{token}</strong><span>{match?.related ? `expressão: ${match.entry.portuguese}` : match?.entry.portuguese ?? "a conferir"}</span></button>) : <p className="muted-copy">Toque em uma palavra ou adicione o texto ao caderno para começar.</p>}</div>
-        {selectedToken && <div className="vocabulary-detail"><span className="card-kicker">PALAVRA SELECIONADA</span><strong>{selectedToken}</strong><p>{selectedMatch?.related ? `Aparece em uma expressão: ${selectedEntry?.portuguese}` : selectedEntry?.portuguese ?? "Ainda não há sentido registrado para esta forma."}</p><button className="button-quiet" onClick={addSelectedToNotebook}>Guardar no caderno</button></div>}
+        <div className="vocabulary-list">{knownEntries.length ? knownEntries.map(({ token, match }) => <div key={token} className={`vocabulary-item ${token === selectedToken ? "active" : ""}`}><strong>{token}</strong><span>{match?.related ? `expressão: ${match.entry.portuguese}` : match?.entry.portuguese ?? "a conferir"}</span></div>) : <p className="muted-copy">Toque em uma palavra ou adicione o texto ao caderno para começar.</p>}</div>
+        {selectedToken && <div className="vocabulary-detail"><span className="card-kicker">PALAVRA SELECIONADA</span><strong>{selectedToken}</strong><p>{selectedMatch?.related ? `Aparece em uma expressão: ${selectedEntry?.portuguese}` : selectedEntry?.portuguese ?? "Ainda não há sentido registrado para esta forma."}</p><button className="button-quiet" onClick={() => setShowAddWord(true)}>Adicionar palavra pessoal</button></div>}
       </aside>
     </div>
+    {showAddWord && selectedToken && <ReaderWordModal value={selectedToken} onClose={() => setShowAddWord(false)} onSave={addSelectedToNotebook} />}
   </div>;
+}
+
+function ReaderWordModal({ value, onClose, onSave }: { value: string; onClose: () => void; onSave: (portuguese: string, note: string) => void }) {
+  const [portuguese, setPortuguese] = useState("");
+  const [note, setNote] = useState("");
+  const canSave = portuguese.trim().length > 0;
+  return <div className="modal-backdrop"><div className="choice-modal add-word-modal" role="dialog" aria-modal="true" aria-labelledby="reader-word-title"><p className="card-kicker">ADIÇÃO PESSOAL</p><h2 id="reader-word-title">Adicionar palavra</h2><p><strong>{value}</strong> será guardada como anotação pessoal.</p><label>Sentido em Português<input autoFocus value={portuguese} onChange={event => setPortuguese(event.target.value)} placeholder="O que você acha que significa" /></label><label>Anotação opcional<textarea value={note} onChange={event => setNote(event.target.value)} placeholder="Contexto ou dúvida" rows={3} /></label><div className="modal-actions"><button className="button-quiet" onClick={onClose}>Cancelar</button><button className="button-seal" onClick={() => onSave(portuguese, note)} disabled={!canSave}>Adicionar</button></div></div></div>;
 }
 
 function BackupScreen({ content, appState, readerDocuments, onRestore }: { content: ContentFile; appState: AppState; readerDocuments: ReaderDocument[]; onRestore: (content: ContentFile, state: AppState, readerDocuments: ReaderDocument[]) => void }) {
